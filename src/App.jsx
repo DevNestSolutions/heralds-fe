@@ -1,7 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, Routes, Route, useParams } from 'react-router-dom';
 import './index.css';
+import logoUrl from './assets/logo.png';
 import SEO from './components/SEO.jsx';
+import { JournalIndex, JournalArticle } from './pages/JournalPage.jsx';
+import SizeGuidePage from './pages/SizeGuidePage.jsx';
+import { ShippingReturnsPage, PrivacyPolicyPage, TermsPage } from './pages/PolicyPages.jsx';
+import { JOURNAL_ARTICLES, FAQ_ITEMS } from './data/editorialContent.js';
 import {
   trackPageView,
   trackViewItemList,
@@ -20,7 +25,6 @@ const HOME_CAROUSEL_LINES = [
   { name: 'Elite Wear', image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&q=80&w=800' }
 ];
 
-const MAIN_CATEGORIES = ['All', 'T-Shirts', 'Shirts', 'Hoodies', 'Pants', 'Shorts'];
 const STYLE_FILTERS = ['Street Style', 'Casual Wear', 'Everyday Fits', 'Smart Casual', 'Minimal Style', 'Trending Now', 'New Arrivals'];
 
 const SHIRT_COLORS = [
@@ -38,26 +42,41 @@ const Navbar = ({
   mobileNavOpen,
   setMobileNavOpen,
   pathname,
-  navToHome,
-  navToProducts,
-  navToCustomizable,
-  navToAbout,
-  navToContact
+  navTo
 }) => {
-  const logoUrl = new URL('./assets/logo.png', import.meta.url).href;
+  const navItems = [
+    { label: 'Home', path: '/' },
+    { label: 'Products', path: '/products' },
+    { label: 'Custom Studio', path: '/customizable' },
+    { label: 'Style Journal', path: '/journal' },
+    { label: 'Size Guide', path: '/size-guide' },
+    { label: 'About', path: '/about' },
+    { label: 'Contact', path: '/contact' }
+  ];
+
+  const isActive = (path) => {
+    if (path === '/') return pathname === '/';
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
+
   return (
     <>
       <nav className={`glass-nav ${isScrolled ? 'scrolled' : ''}`}>
-        <a href="/" className="nav-logo" onClick={(e) => { e.preventDefault(); navToHome(); }} aria-label="Heralds Sri Lanka Home">
+        <a href="/" className="nav-logo" onClick={(e) => { e.preventDefault(); navTo('/'); }} aria-label="Heralds Sri Lanka Home">
           <img src={logoUrl} alt="Heralds Logo - Sri Lankan Clothing Brand" className="logo-img" />
           <span style={{ marginLeft: '12px' }}>HERALDS</span>
         </a>
         <div className="nav-links">
-          <a href="/" onClick={(e) => { e.preventDefault(); navToHome(); }} className={pathname === '/' ? 'active-link' : ''}>Home</a>
-          <a href="/products" onClick={(e) => { e.preventDefault(); navToProducts(); }} className={pathname === '/products' ? 'active-link' : ''}>Products</a>
-          <a href="/customizable" onClick={(e) => { e.preventDefault(); navToCustomizable(); }} className={pathname === '/customizable' ? 'active-link' : ''}>Customizable</a>
-          <a href="/about" onClick={(e) => { e.preventDefault(); navToAbout(); }} className={pathname === '/about' ? 'active-link' : ''}>About</a>
-          <a href="/contact" onClick={(e) => { e.preventDefault(); navToContact(); }} className={pathname === '/contact' ? 'active-link' : ''}>Contact</a>
+          {navItems.map(item => (
+            <a
+              key={item.path}
+              href={item.path}
+              onClick={(e) => { e.preventDefault(); navTo(item.path); }}
+              className={isActive(item.path) ? 'active-link' : ''}
+            >
+              {item.label}
+            </a>
+          ))}
         </div>
         <button
           className={`hamburger-btn ${mobileNavOpen ? 'open' : ''}`}
@@ -70,11 +89,16 @@ const Navbar = ({
 
       {/* Mobile Navigation Drawer */}
       <div className={`mobile-nav-drawer ${mobileNavOpen ? 'open' : ''}`}>
-        <a href="/" onClick={(e) => { e.preventDefault(); navToHome(); }} className={pathname === '/' ? 'active-link' : ''}>Home</a>
-        <a href="/products" onClick={(e) => { e.preventDefault(); navToProducts(); }} className={pathname === '/products' ? 'active-link' : ''}>Products</a>
-        <a href="/customizable" onClick={(e) => { e.preventDefault(); navToCustomizable(); }} className={pathname === '/customizable' ? 'active-link' : ''}>Customizable</a>
-        <a href="/about" onClick={(e) => { e.preventDefault(); navToAbout(); }} className={pathname === '/about' ? 'active-link' : ''}>About</a>
-        <a href="/contact" onClick={(e) => { e.preventDefault(); navToContact(); }} className={pathname === '/contact' ? 'active-link' : ''}>Contact</a>
+        {navItems.map(item => (
+          <a
+            key={item.path}
+            href={item.path}
+            onClick={(e) => { e.preventDefault(); navTo(item.path); }}
+            className={isActive(item.path) ? 'active-link' : ''}
+          >
+            {item.label}
+          </a>
+        ))}
       </div>
     </>
   );
@@ -137,14 +161,14 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
 
   if (!product && !loading) {
     return (
-      <main className="container" style={{ paddingTop: '200px', textAlign: 'center' }}>
+      <main className="container" style={{ paddingTop: '200px', paddingBottom: '5rem', textAlign: 'center' }}>
         <SEO
           title="Product Not Found | Heralds Sri Lanka"
           description="The requested product could not be found in our catalog. Explore our latest men's printed shirts collection."
           canonical={`/product/${id}`}
           noindex={true}
         />
-        <h2>Product not found</h2>
+        <h1>Product not found</h1>
         <p style={{ margin: '1.5rem 0', color: '#666' }}>The product you are looking for may have been moved or is currently out of stock.</p>
         <button className="btn-secondary" onClick={() => navigate('/products')}>Back to Gallery</button>
       </main>
@@ -162,7 +186,6 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
   const currentImage = selectedColor?.image || product.images[0];
   const colorName = selectedColor?.name || 'Default';
 
-  // Dynamic Product JSON-LD Schema
   const productSchema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -195,24 +218,9 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Home',
-            item: 'https://heralds-fe.vercel.app/'
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Products',
-            item: 'https://heralds-fe.vercel.app/products'
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: product.name,
-            item: `https://heralds-fe.vercel.app/product/${product.id}`
-          }
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://heralds-fe.vercel.app/' },
+          { '@type': 'ListItem', position: 2, name: 'Products', item: 'https://heralds-fe.vercel.app/products' },
+          { '@type': 'ListItem', position: 3, name: product.name, item: `https://heralds-fe.vercel.app/product/${product.id}` }
         ]
       }
     ]
@@ -233,7 +241,6 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
         schema={productSchema}
       />
 
-      {/* Semantic Breadcrumbs for Navigation & SEO */}
       <nav className="breadcrumb-nav" aria-label="Breadcrumb">
         <a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>Home</a>
         <span>/</span>
@@ -248,7 +255,7 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
             src={currentImage}
             alt={`${product.name} - ${colorName} - Men's Fashion Sri Lanka | Heralds`}
             className="details-main-img"
-            fetchpriority="high"
+            fetchPriority="high"
           />
         </div>
         <div className="details-info">
@@ -257,7 +264,6 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
           <div className="details-price">Rs. {Number(product.price).toLocaleString()}</div>
           <p className="details-description">{product.description}</p>
 
-          {/* Color Selection */}
           {product.colors && product.colors.length > 0 && (
             <div style={{ marginBottom: '1.5rem' }}>
               <h4 style={{ marginBottom: '10px' }}>Color</h4>
@@ -281,9 +287,17 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
             </div>
           )}
 
-          {/* Size Selection */}
           <div style={{ marginBottom: '1.5rem' }}>
-            <h4 style={{ marginBottom: '10px' }}>Size</h4>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <h4 style={{ margin: 0 }}>Size</h4>
+              <a
+                href="/size-guide"
+                onClick={(e) => { e.preventDefault(); navigate('/size-guide'); window.scrollTo(0, 0); }}
+                style={{ fontSize: '0.85rem', color: 'var(--primary)', textDecoration: 'underline' }}
+              >
+                Size Guide &amp; Calculator
+              </a>
+            </div>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               {['S', 'M', 'L', 'XL', 'XXL'].map(sz => (
                 <button
@@ -309,13 +323,12 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
             ))}
           </div>
 
-          {/* Sri Lanka Delivery & Trust Signals Box */}
           <div className="delivery-badge-box">
             <div className="delivery-badge-row">
               <span style={{ fontSize: '1.2rem' }}>🚚</span>
               <div>
                 <strong>Islandwide Delivery in Sri Lanka</strong>
-                <p style={{ fontSize: '0.85rem', color: '#666', margin: '2px 0 0' }}>Delivered across Colombo, Kandy, Galle, Matara &amp; all districts in 2-4 business days.</p>
+                <p style={{ fontSize: '0.85rem', color: '#666', margin: '2px 0 0' }}>Delivered across Colombo, Kandy, Galle, Matara &amp; all districts in 2–4 business days.</p>
               </div>
             </div>
             <div className="delivery-badge-row">
@@ -326,10 +339,10 @@ const ProductDetails = ({ products, loading, handleOrderWhatsApp }) => {
               </div>
             </div>
             <div className="delivery-badge-row">
-              <span style={{ fontSize: '1.2rem' }}>💬</span>
+              <span style={{ fontSize: '1.2rem' }}>🔄</span>
               <div>
-                <strong>Customer Support &amp; Sizing Inquiries</strong>
-                <p style={{ fontSize: '0.85rem', color: '#666', margin: '2px 0 0' }}>Chat with our team on WhatsApp for size guidance: +94 70 570 0616</p>
+                <strong>7-Day Size Exchange</strong>
+                <p style={{ fontSize: '0.85rem', color: '#666', margin: '2px 0 0' }}>Easy size exchange for unworn items. Chat with us on WhatsApp: +94 70 570 0616</p>
               </div>
             </div>
           </div>
@@ -357,6 +370,7 @@ function App() {
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
 
   // Home Screen Carousel State
   const [activeSlide, setActiveSlide] = useState(0);
@@ -364,9 +378,13 @@ function App() {
   // Products Tab Filter State
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
-  const [categories, setCategories] = useState(['All']);
+  const [categories, setCategories] = useState(['All', 'Shirts', 'T-Shirts', 'Hoodies', 'Pants', 'Shorts']);
   const [activeStyle, setActiveStyle] = useState('');
   const [wishlist, setWishlist] = useState([]);
+
+  // Contact Form State
+  const [contactForm, setContactForm] = useState({ name: '', email: '', phone: '', message: '' });
+  const [contactSent, setContactSent] = useState(false);
 
   // --- AI CUSTOMIZER STATE ---
   const [customConfig, setCustomConfig] = useState({
@@ -387,24 +405,46 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  useEffect(() => {
-    // Fetch categories
+  const loadCatalog = () => {
+    setLoading(true);
+    setFetchError(false);
+
     fetch(`${API_BASE_URL}/api/categories`)
-      .then(res => res.json())
-      .then(data => setCategories(['All', ...data]))
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error('Failed'))))
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setCategories(['All', ...data]);
+        }
+      })
       .catch(err => console.error('Failed to fetch categories:', err));
 
     fetch(`${API_BASE_URL}/api/products`)
-      .then(res => res.json())
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error('Failed'))))
       .then(data => {
-        setProducts(data);
+        if (Array.isArray(data)) setProducts(data);
         setLoading(false);
       })
       .catch(err => {
         console.error('Failed to fetch products:', err);
+        setFetchError(true);
         setLoading(false);
       });
+  };
+
+  useEffect(() => {
+    loadCatalog();
   }, []);
+
+  // Sync category query param (?category=Shirts) on /products
+  useEffect(() => {
+    if (location.pathname === '/products') {
+      const params = new URLSearchParams(location.search);
+      const catParam = params.get('category');
+      if (catParam) {
+        setActiveCategory(catParam);
+      }
+    }
+  }, [location.pathname, location.search]);
 
   // GA4 Page View tracking on route change
   useEffect(() => {
@@ -432,8 +472,7 @@ function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Home Screen Auto Carousel Refined
-  const carouselOffset = 45; // percentage width of one slide
+  const carouselOffset = 45;
 
   useEffect(() => {
     if (location.pathname !== '/') return;
@@ -443,7 +482,6 @@ function App() {
         const totalWidth = totalLines * carouselOffset;
         const maxOffset = totalWidth - 100;
         const currentOffset = prev * carouselOffset;
-
         if (currentOffset >= maxOffset) return 0;
         return prev + 1;
       });
@@ -451,7 +489,6 @@ function App() {
     return () => clearInterval(timer);
   }, [location.pathname]);
 
-  // Derived filtered products
   const filteredProducts = useMemo(() => {
     return products.filter(product => {
       if (searchTerm && !product.name.toLowerCase().includes(searchTerm.toLowerCase())) return false;
@@ -470,26 +507,24 @@ function App() {
   }, [products, searchTerm, activeCategory, activeStyle]);
 
   // Navigation Helpers
-  const navToHome = () => { navigate('/'); window.scrollTo(0, 0); };
+  const navTo = (path) => {
+    if (path === '/customizable') setGeneratedImageUrl(null);
+    navigate(path);
+    window.scrollTo(0, 0);
+  };
+
   const navToProducts = (prepCategory = 'All') => {
     setActiveCategory(prepCategory);
     setActiveStyle('');
     setSearchTerm('');
-    navigate('/products');
+    navigate(prepCategory && prepCategory !== 'All' ? `/products?category=${encodeURIComponent(prepCategory)}` : '/products');
     window.scrollTo(0, 0);
   };
-  const navToCustomizable = () => {
-    navigate('/customizable');
-    setGeneratedImageUrl(null);
-    window.scrollTo(0, 0);
-  };
+
   const showDetails = (product) => {
     navigate(`/product/${product.id}`);
     window.scrollTo(0, 0);
   };
-
-  const navToAbout = () => { navigate('/about'); window.scrollTo(0, 0); };
-  const navToContact = () => { navigate('/contact'); window.scrollTo(0, 0); };
 
   const toggleWishlist = (e, id) => {
     e.stopPropagation();
@@ -505,7 +540,6 @@ function App() {
   // --- AI GENERATION LOGIC ---
   const handleGeneratePreview = async () => {
     if (isGenerating) return;
-
     setIsGenerating(true);
     setGeneratedImageUrl(null);
 
@@ -524,21 +558,12 @@ function App() {
       const blob = await res.blob();
       const imageUrl = URL.createObjectURL(blob);
       setGeneratedImageUrl(imageUrl);
-
     } catch (err) {
       console.error(err);
       alert(`AI Generation Failed: ${err.message}`);
     } finally {
       setIsGenerating(false);
     }
-  };
-
-  const handleProceedOrder = () => {
-    if (!generatedImageUrl) {
-      alert('Please generate a preview first!');
-      return;
-    }
-    setShowOrderForm(true);
   };
 
   const handleFinalSubmit = async (e) => {
@@ -549,7 +574,7 @@ function App() {
       const payload = {
         orderDetails,
         configuration: customConfig,
-        prompt: `${customConfig.shirtColorName || customConfig.shirtColor} ${customConfig.fitType} shirt, ${customConfig.sleeveType}, ${customConfig.collarType}, ${customConfig.pocket}, minimal streetwear fashion, centered front-facing t-shirt mockup, realistic clothing product photography, studio lighting, clean white background, high detail` + (customConfig.enableText ? `, with text "${customConfig.customText}" printed on chest` : ""),
+        prompt: `${customConfig.shirtColorName || customConfig.shirtColor} ${customConfig.fitType} shirt, ${customConfig.sleeveType}, ${customConfig.collarType}, ${customConfig.pocket}, minimal streetwear fashion, centered front-facing t-shirt mockup, realistic clothing product photography, studio lighting, clean white background, high detail` + (customConfig.enableText ? `, with text "${customConfig.customText}" printed on chest` : ''),
         imageUrl: generatedImageUrl
       };
 
@@ -581,11 +606,7 @@ function App() {
         mobileNavOpen={mobileNavOpen}
         setMobileNavOpen={setMobileNavOpen}
         pathname={location.pathname}
-        navToHome={navToHome}
-        navToProducts={navToProducts}
-        navToCustomizable={navToCustomizable}
-        navToAbout={navToAbout}
-        navToContact={navToContact}
+        navTo={navTo}
       />
 
       <Routes>
@@ -603,7 +624,7 @@ function App() {
                 src="https://images.unsplash.com/photo-1593030103066-0093718efeb9?auto=format&fit=crop&q=80&w=2000"
                 className="hero-bg"
                 alt="Men's Printed Shirts & Fashion Wear Sri Lanka | Heralds"
-                fetchpriority="high"
+                fetchPriority="high"
                 loading="eager"
               />
               <div className="hero-content">
@@ -625,7 +646,6 @@ function App() {
               </div>
             </header>
 
-            {/* Sri Lanka Trust Signals Bar */}
             <div className="trust-signals-bar">
               <div className="trust-signal-item">
                 <div className="trust-signal-icon">🚚</div>
@@ -638,7 +658,7 @@ function App() {
                 <div className="trust-signal-icon">🇱🇰</div>
                 <div>
                   <div className="trust-signal-title">Sri Lankan Brand</div>
-                  <div className="trust-signal-desc">Proudly designed &amp; tailored in Sri Lanka</div>
+                  <div className="trust-signal-desc">Proudly designed &amp; tailored in Matara, Sri Lanka</div>
                 </div>
               </div>
               <div className="trust-signal-item">
@@ -651,8 +671,8 @@ function App() {
               <div className="trust-signal-item">
                 <div className="trust-signal-icon">✨</div>
                 <div>
-                  <div className="trust-signal-title">Premium Quality</div>
-                  <div className="trust-signal-desc">Resilient cottons &amp; modern bespoke silhouettes</div>
+                  <div className="trust-signal-title">Breathable Fabrics</div>
+                  <div className="trust-signal-desc">Combed cottons &amp; Oxfords crafted for tropical heat</div>
                 </div>
               </div>
             </div>
@@ -681,7 +701,7 @@ function App() {
                 <h2 className="section-title">FEATURED PIECES</h2>
                 {loading ? (
                   <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}><div className="spinner"></div></div>
-                ) : (
+                ) : products.length > 0 ? (
                   <div className="products-grid">
                     {products.slice(0, 4).map(p => (
                       <ProductCard
@@ -693,21 +713,95 @@ function App() {
                       />
                     ))}
                   </div>
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '2.5rem', background: '#f9f9f9', border: '1px solid #eee' }}>
+                    <p style={{ color: '#555', marginBottom: '1rem' }}>
+                      Explore our full range of shirts, custom fits, and Sri Lankan style guides while our live catalog loads.
+                    </p>
+                    <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                      <button className="btn-primary" onClick={() => navToProducts()}>Browse Collection</button>
+                      <button className="btn-secondary" onClick={() => navTo('/customizable')}>Design Custom Shirt</button>
+                    </div>
+                  </div>
                 )}
               </div>
 
-              {/* Natural Sri Lanka Brand & SEO Content */}
+              {/* Authentic Editorial & Brand Story */}
               <section className="seo-brand-intro">
                 <h2>AUTHENTIC SRI LANKAN CRAFTSMANSHIP &amp; MEN&#39;S FASHION</h2>
                 <p>
-                  Welcome to <strong>Heralds</strong>, an authentic Sri Lankan clothing brand built for men who value individuality, precision tailoring, and timeless style. Whether you are searching for stylish <strong>printed shirts in Sri Lanka</strong>, relaxed casual shirts, everyday fits, or bespoke tailored formalwear, our collections deliver timeless sophistication and lasting comfort.
+                  Welcome to <strong>Heralds</strong>, an authentic Sri Lankan clothing brand built for men who value individuality, precision tailoring, and lasting style. Whether you are looking for distinctive <strong>printed shirts in Sri Lanka</strong>, relaxed casual shirts, Oxford button-downs, or bespoke custom builds, our collections bridge heritage craftsmanship with modern daily comfort.
                 </p>
                 <p>
-                  Every garment is crafted with high-grade, breathable cottons engineered to withstand the tropical Sri Lankan climate while maintaining crisp, confident silhouettes. From Colombo and Kandy to Galle, Matara, and Jaffna, we provide seamless online ordering and prompt islandwide delivery right to your doorstep.
+                  Every garment is tailored from high-grade, breathable cotton weaves selected specifically for Sri Lanka&#39;s tropical humidity—keeping collars crisp and prints vibrant from Colombo boardrooms to Southern coastal weekends. We offer Cash on Delivery (COD), Bank Transfers, and reliable courier shipping across all 25 districts.
                 </p>
                 <div style={{ marginTop: '1.8rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                   <button className="btn-primary" onClick={() => navToProducts('Shirts')}>Browse Shirts</button>
-                  <button className="btn-secondary" onClick={() => navToCustomizable()}>Customize Your Shirt</button>
+                  <button className="btn-secondary" onClick={() => navTo('/size-guide')}>Calculate Your Size</button>
+                  <button className="btn-secondary" onClick={() => navTo('/customizable')}>Customize Your Shirt</button>
+                </div>
+              </section>
+
+              {/* Featured Editorial Guides from The Heralds Journal */}
+              <section style={{ margin: '6rem 0' }}>
+                <h2 className="section-title">THE HERALDS JOURNAL</h2>
+                <p style={{ textAlign: 'center', color: '#666', maxWidth: '680px', margin: '-1rem auto 3rem' }}>
+                  Practical Sri Lankan menswear guides on fabric selection, printed shirt styling, sizing proportions, and long-term garment care.
+                </p>
+                <div className="journal-grid">
+                  {JOURNAL_ARTICLES.slice(0, 3).map(article => (
+                    <article
+                      key={article.slug}
+                      className="journal-card"
+                      onClick={() => navTo(`/journal/${article.slug}`)}
+                    >
+                      <div className="journal-card-img-wrap">
+                        <img src={article.image} alt={article.title} className="journal-card-img" loading="lazy" />
+                        <span className="journal-category-tag">{article.category}</span>
+                      </div>
+                      <div className="journal-card-body">
+                        <div className="journal-meta">
+                          <span>{article.readTime}</span>
+                        </div>
+                        <h3 className="journal-card-title">{article.shortTitle}</h3>
+                        <p className="journal-card-excerpt">{article.excerpt}</p>
+                        <a
+                          href={`/journal/${article.slug}`}
+                          className="journal-read-more"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            navTo(`/journal/${article.slug}`);
+                          }}
+                        >
+                          Read Guide →
+                        </a>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
+                  <button className="btn-secondary" onClick={() => navTo('/journal')}>Read All Style Guides</button>
+                </div>
+              </section>
+
+              {/* Essential Buyer FAQ */}
+              <section style={{ margin: '6rem 0' }}>
+                <h2 className="section-title">COMMON QUESTIONS</h2>
+                <div className="faq-list">
+                  {FAQ_ITEMS.slice(0, 4).map((item, idx) => (
+                    <div key={idx} className="faq-item open">
+                      <div className="faq-question" style={{ cursor: 'default' }}>
+                        <span>{item.question}</span>
+                      </div>
+                      <div className="faq-answer">
+                        <p>{item.answer}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+                  <button className="btn-secondary" onClick={() => navTo('/size-guide')}>View Size Chart &amp; All FAQs</button>
                 </div>
               </section>
             </main>
@@ -726,7 +820,7 @@ function App() {
             <div className="page-header">
               <h1 className="section-title">OUR COLLECTION</h1>
               <p style={{ textAlign: 'center', color: '#666', marginTop: '-1.5rem', marginBottom: '2rem' }}>
-                Discover premium printed shirts, casual wear, and essentials crafted in Sri Lanka.
+                Discover premium printed shirts, casual wear, and essentials crafted in Sri Lanka. Need sizing help? Check our <a href="/size-guide" onClick={(e) => { e.preventDefault(); navTo('/size-guide'); }} style={{ color: 'var(--primary)', fontWeight: 600 }}>Size &amp; Fit Calculator</a>.
               </p>
               <div style={{ maxWidth: '600px', margin: '0 auto' }}>
                 <input
@@ -774,6 +868,23 @@ function App() {
 
             {loading ? (
               <div style={{ display: 'flex', justifyContent: 'center', padding: '5rem' }}><div className="spinner"></div></div>
+            ) : fetchError ? (
+              <div style={{ textAlign: 'center', padding: '4rem 1.5rem', background: '#fafafa', border: '1px solid #eee', margin: '2rem 0' }}>
+                <h2 style={{ marginBottom: '0.8rem' }}>Live Catalog Temporarily Unavailable</h2>
+                <p style={{ color: '#666', maxWidth: '520px', margin: '0 auto 1.5rem' }}>
+                  Our product server is waking up or temporarily unreachable. You can retry loading or message us directly on WhatsApp for today&apos;s available prints and sizes.
+                </p>
+                <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <button className="btn-primary" onClick={loadCatalog}>Retry Loading Catalog</button>
+                  <button
+                    className="btn-whatsapp"
+                    style={{ padding: '14px 28px' }}
+                    onClick={() => window.open('https://wa.me/94705700616?text=' + encodeURIComponent('Hi Heralds Sri Lanka! Could you share your latest available shirts catalog?'), '_blank')}
+                  >
+                    Ask on WhatsApp
+                  </button>
+                </div>
+              </div>
             ) : filteredProducts.length === 0 ? (
               <p style={{ textAlign: 'center', color: '#999', margin: '5rem 0' }}>No pieces match your current filters.</p>
             ) : (
@@ -789,6 +900,16 @@ function App() {
                 ))}
               </div>
             )}
+
+            <section className="seo-brand-intro" style={{ marginTop: '5rem' }}>
+              <h2>MEN&#39;S SHIRTS &amp; APPAREL BUYING GUIDE — SRI LANKA</h2>
+              <p>
+                Every collection at Heralds is curated for Sri Lankan weather and modern versatility. Our <strong>Printed Shirts</strong> and <strong>Casual Shirts</strong> are cut from breathable combed cotton and lightweight weaves that stay crisp through humid days, while our <strong>Oxford &amp; Smart Casual</strong> silhouettes transition smoothly from Colombo workspaces to evening occasions.
+              </p>
+              <p>
+                Not sure which fit suits your frame? Use our interactive <a href="/size-guide" onClick={(e) => { e.preventDefault(); navTo('/size-guide'); }} style={{ color: 'var(--primary)', fontWeight: 600 }}>Size &amp; Fit Calculator</a> or read our <a href="/journal/best-shirt-fabrics-sri-lanka-climate" onClick={(e) => { e.preventDefault(); navTo('/journal/best-shirt-fabrics-sri-lanka-climate'); }} style={{ color: 'var(--primary)', fontWeight: 600 }}>Tropical Shirt Fabric Guide</a>. Orders ship islandwide across all 25 districts with Cash on Delivery and 7-day size exchanges.
+              </p>
+            </section>
           </main>
         } />
 
@@ -861,8 +982,33 @@ function App() {
                 </button>
               </div>
             </div>
+
+            <section style={{ marginTop: '5rem' }}>
+              <h2 className="section-title">HOW OUR BESPOKE STUDIO WORKS</h2>
+              <div className="studio-guide-grid">
+                <div className="studio-guide-card">
+                  <h3>01. Configure Silhouette &amp; Collar</h3>
+                  <p>Choose between Regular, Slim, or Oversized proportions, Normal or Chinese collar styles, and short or long sleeves suited for Sri Lanka&apos;s climate.</p>
+                </div>
+                <div className="studio-guide-card">
+                  <h3>02. Preview &amp; Confirm Measurements</h3>
+                  <p>Generate an instant visual mockup, submit your delivery details, and our Matara tailoring team confirms chest and length measurements via WhatsApp.</p>
+                </div>
+                <div className="studio-guide-card">
+                  <h3>03. Tailored &amp; Delivered Islandwide</h3>
+                  <p>Custom garments start at Rs. 5,000, crafted from breathable cotton weaves in 4–6 business days with courier delivery anywhere in Sri Lanka.</p>
+                </div>
+              </div>
+            </section>
           </main>
         } />
+
+        <Route path="/journal" element={<JournalIndex />} />
+        <Route path="/journal/:slug" element={<JournalArticle />} />
+        <Route path="/size-guide" element={<SizeGuidePage />} />
+        <Route path="/shipping-returns" element={<ShippingReturnsPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
 
         <Route path="/about" element={
           <main className="container fade-in" style={{ paddingTop: '150px', paddingBottom: '5rem' }}>
@@ -891,20 +1037,23 @@ function App() {
               </div>
               <div className="about-text-side">
                 <h2 style={{ fontSize: 'clamp(1.8rem, 5vw, 3rem)', fontWeight: '900', marginBottom: '2.5rem', lineHeight: '1.1' }}>PRECISION IN EVERY FIBER</h2>
-                <p style={{ fontSize: '1.1rem', color: '#333', marginBottom: '2rem', lineHeight: '1.8' }}>
-                  At Heralds, we don&#39;t just produce garments; we architect confidence. Founded as an authentic <strong>Sri Lankan clothing brand</strong>, our journey is rooted in classical tailoring, perfected for the modern man who requires seamless, powerful elegance.
+                <p style={{ fontSize: '1.1rem', color: '#333', marginBottom: '1.6rem', lineHeight: '1.8' }}>
+                  At Heralds, we don&#39;t just produce garments; we architect confidence. Founded as an authentic <strong>Sri Lankan clothing brand</strong> operating out of Kekanadura, Matara, our journey is rooted in classical tailoring perfected for modern men who value breathable elegance.
                 </p>
-                <p style={{ color: '#666', lineHeight: '1.8', marginBottom: '3rem' }}>
-                  Every printed shirt, casual piece, and custom garment in our collection is a testament to the skill of Sri Lankan artisans. We source the world&#39;s most resilient cottons to ensure that your Heralds garment is as enduring as it is refined in Sri Lanka&#39;s tropical climate.
+                <p style={{ color: '#555', lineHeight: '1.8', marginBottom: '1.6rem' }}>
+                  Every printed shirt, Oxford button-down, casual staple, and custom studio garment in our collection is cut and finished with meticulous attention to collar roll, shoulder drape, and seam durability.
+                </p>
+                <p style={{ color: '#555', lineHeight: '1.8', marginBottom: '3rem' }}>
+                  Because Sri Lanka&#39;s year-round warmth demands smarter textile choices, we prioritize combed cottons and breathable natural weaves that keep you comfortable from morning office hours in Colombo to coastal evenings across the island.
                 </p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1.5rem' }}>
                   <div style={{ borderTop: '2px solid var(--accent)', paddingTop: '1.5rem' }}>
                     <span style={{ fontWeight: '800', display: 'block', marginBottom: '0.5rem' }}>01. BESPOKE ORIGINS</span>
-                    <p style={{ fontSize: '0.9rem', opacity: 0.7 }}>Inspired by classical tailoring heritage in Sri Lanka.</p>
+                    <p style={{ fontSize: '0.9rem', opacity: 0.75 }}>Inspired by classical tailoring heritage in Southern Sri Lanka.</p>
                   </div>
                   <div style={{ borderTop: '2px solid var(--accent)', paddingTop: '1.5rem' }}>
-                    <span style={{ fontWeight: '800', display: 'block', marginBottom: '0.5rem' }}>02. MODERN SILHOUETTE</span>
-                    <p style={{ fontSize: '0.9rem', opacity: 0.7 }}>Mastered for contemporary workspaces and casual street style.</p>
+                    <span style={{ fontWeight: '800', display: 'block', marginBottom: '0.5rem' }}>02. CLIMATE-FIRST FABRICS</span>
+                    <p style={{ fontSize: '0.9rem', opacity: 0.75 }}>Selected specifically for tropical breathability and color longevity.</p>
                   </div>
                 </div>
               </div>
@@ -939,6 +1088,7 @@ function App() {
                       >
                         +94 70 570 0616
                       </a>
+                      <p style={{ fontSize: '0.85rem', color: '#666', marginTop: '4px' }}>Open Daily: 9:00 AM – 8:00 PM SLST</p>
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
@@ -1000,18 +1150,50 @@ function App() {
                 </div>
               </div>
               <div style={{ background: '#f9f9f9', padding: 'clamp(1.5rem, 5vw, 4rem)' }}>
-                <form onSubmit={(e) => {
-                  e.preventDefault();
-                  trackContactClick('Contact Form Submit', 'Contact Page');
-                  alert('Thank you for reaching out! We will contact you via email or WhatsApp promptly.');
-                }}>
-                  <h2 style={{ marginBottom: '2rem' }}>SEND US A MESSAGE</h2>
-                  <div className="control-group"><label>NAME</label><input required className="control-input" type="text" /></div>
-                  <div className="control-group" style={{ marginTop: '1.5rem' }}><label>EMAIL</label><input required className="control-input" type="email" /></div>
-                  <div className="control-group" style={{ marginTop: '1.5rem' }}><label>PHONE (OPTIONAL / WHATSAPP)</label><input className="control-input" type="tel" placeholder="+94..." /></div>
-                  <div className="control-group" style={{ marginTop: '1.5rem' }}><label>MESSAGE</label><textarea required className="control-textarea"></textarea></div>
-                  <button className="btn-primary" style={{ width: '100%', marginTop: '2rem' }}>SEND MESSAGE</button>
-                </form>
+                {contactSent ? (
+                  <div style={{ padding: '2rem 0' }}>
+                    <h2 style={{ marginBottom: '1rem' }}>INQUIRY PREPARED</h2>
+                    <p style={{ color: '#444', lineHeight: '1.7', marginBottom: '1.5rem' }}>
+                      Thank you, <strong>{contactForm.name || 'valued guest'}</strong>. For the fastest response from our Sri Lankan team, click below to send your message directly via WhatsApp or email us at <strong>heraldsclothing@gmail.com</strong>.
+                    </p>
+                    <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn-whatsapp"
+                        style={{ padding: '14px 24px' }}
+                        onClick={() => {
+                          const body = encodeURIComponent(`Hi Heralds!\nName: ${contactForm.name}\nEmail: ${contactForm.email}\nPhone: ${contactForm.phone || 'N/A'}\nMessage: ${contactForm.message}`);
+                          window.open(`https://wa.me/94705700616?text=${body}`, '_blank');
+                        }}
+                      >
+                        Send via WhatsApp
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => {
+                          setContactSent(false);
+                          setContactForm({ name: '', email: '', phone: '', message: '' });
+                        }}
+                      >
+                        Write Another Message
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    trackContactClick('Contact Form Submit', 'Contact Page');
+                    setContactSent(true);
+                  }}>
+                    <h2 style={{ marginBottom: '2rem' }}>SEND US A MESSAGE</h2>
+                    <div className="control-group"><label htmlFor="contact-name">NAME</label><input id="contact-name" required className="control-input" type="text" value={contactForm.name} onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })} /></div>
+                    <div className="control-group" style={{ marginTop: '1.5rem' }}><label htmlFor="contact-email">EMAIL</label><input id="contact-email" required className="control-input" type="email" value={contactForm.email} onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })} /></div>
+                    <div className="control-group" style={{ marginTop: '1.5rem' }}><label htmlFor="contact-phone">PHONE (OPTIONAL / WHATSAPP)</label><input id="contact-phone" className="control-input" type="tel" placeholder="+94..." value={contactForm.phone} onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })} /></div>
+                    <div className="control-group" style={{ marginTop: '1.5rem' }}><label htmlFor="contact-msg">MESSAGE</label><textarea id="contact-msg" required className="control-textarea" value={contactForm.message} onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}></textarea></div>
+                    <button className="btn-primary" style={{ width: '100%', marginTop: '2rem' }}>SEND MESSAGE</button>
+                  </form>
+                )}
               </div>
             </div>
 
@@ -1061,13 +1243,22 @@ function App() {
             <h2 className="footer-logo">HERALDS CLOTHING</h2>
             <p style={{ letterSpacing: '4px', opacity: 0.7 }}>LEGACY IN EVERY STITCH — SRI LANKA</p>
 
-            {/* Semantic Footer Internal Links */}
+            {/* Primary Navigation Links */}
             <nav className="footer-nav-links" aria-label="Footer navigation">
-              <a href="/" onClick={(e) => { e.preventDefault(); navToHome(); }}>Home</a>
+              <a href="/" onClick={(e) => { e.preventDefault(); navTo('/'); }}>Home</a>
               <a href="/products" onClick={(e) => { e.preventDefault(); navToProducts(); }}>Collection</a>
-              <a href="/customizable" onClick={(e) => { e.preventDefault(); navToCustomizable(); }}>AI Custom Studio</a>
-              <a href="/about" onClick={(e) => { e.preventDefault(); navToAbout(); }}>About Us</a>
-              <a href="/contact" onClick={(e) => { e.preventDefault(); navToContact(); }}>Contact</a>
+              <a href="/customizable" onClick={(e) => { e.preventDefault(); navTo('/customizable'); }}>Custom Studio</a>
+              <a href="/journal" onClick={(e) => { e.preventDefault(); navTo('/journal'); }}>Style Journal</a>
+              <a href="/size-guide" onClick={(e) => { e.preventDefault(); navTo('/size-guide'); }}>Size Guide</a>
+              <a href="/about" onClick={(e) => { e.preventDefault(); navTo('/about'); }}>About Us</a>
+              <a href="/contact" onClick={(e) => { e.preventDefault(); navTo('/contact'); }}>Contact</a>
+            </nav>
+
+            {/* Trust & Legal Policy Links */}
+            <nav className="footer-nav-links" style={{ marginTop: '0.5rem', gap: '1.5rem' }} aria-label="Legal and policy links">
+              <a href="/shipping-returns" onClick={(e) => { e.preventDefault(); navTo('/shipping-returns'); }} style={{ fontSize: '0.78rem', opacity: 0.75 }}>Shipping &amp; Returns</a>
+              <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); navTo('/privacy-policy'); }} style={{ fontSize: '0.78rem', opacity: 0.75 }}>Privacy Policy</a>
+              <a href="/terms" onClick={(e) => { e.preventDefault(); navTo('/terms'); }} style={{ fontSize: '0.78rem', opacity: 0.75 }}>Terms &amp; Conditions</a>
             </nav>
 
             <div className="footer-social" style={{ marginTop: '1.5rem' }}>
@@ -1106,10 +1297,10 @@ function App() {
             <p className="footer-delivery-note">
               🚚 Islandwide Delivery Across Sri Lanka (Colombo, Kandy, Galle, Matara, Jaffna &amp; Nationwide)
             </p>
-            <p style={{ marginTop: '2rem', opacity: 0.4, fontSize: '0.85rem' }}>
-              Atelier: No 21, Ritrit Park, Weherahena Road, Kekanadura, Matara, Sri Lanka | Phone: +94 70 570 0616
+            <p style={{ marginTop: '2rem', opacity: 0.45, fontSize: '0.85rem' }}>
+              Atelier: No 21, Ritrit Park, Weherahena Road, Kekanadura, Matara, Sri Lanka | Phone: +94 70 570 0616 | Email: heraldsclothing@gmail.com
             </p>
-            <p style={{ marginTop: '1.5rem', opacity: 0.3, fontSize: '0.8rem' }}>
+            <p style={{ marginTop: '1.2rem', opacity: 0.35, fontSize: '0.8rem' }}>
               &copy; {new Date().getFullYear()} HERALDS SRI LANKA. ALL RIGHTS RESERVED.
             </p>
           </div>

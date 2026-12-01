@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { JOURNAL_ARTICLES } from '../src/data/editorialContent.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,9 +13,23 @@ const routes = [
   { url: '/', priority: '1.0', changefreq: 'daily' },
   { url: '/products', priority: '0.9', changefreq: 'daily' },
   { url: '/customizable', priority: '0.8', changefreq: 'weekly' },
+  { url: '/journal', priority: '0.9', changefreq: 'weekly' },
+  { url: '/size-guide', priority: '0.85', changefreq: 'monthly' },
   { url: '/about', priority: '0.7', changefreq: 'monthly' },
-  { url: '/contact', priority: '0.7', changefreq: 'monthly' }
+  { url: '/contact', priority: '0.7', changefreq: 'monthly' },
+  { url: '/shipping-returns', priority: '0.6', changefreq: 'monthly' },
+  { url: '/privacy-policy', priority: '0.5', changefreq: 'yearly' },
+  { url: '/terms', priority: '0.5', changefreq: 'yearly' }
 ];
+
+// Add Editorial Journal Articles
+JOURNAL_ARTICLES.forEach(article => {
+  routes.push({
+    url: `/journal/${article.slug}`,
+    priority: '0.85',
+    changefreq: 'monthly'
+  });
+});
 
 // Add Category routes
 const categories = ['Shirts', 'T-Shirts', 'Hoodies', 'Pants', 'Shorts'];

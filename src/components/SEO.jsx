@@ -1,7 +1,19 @@
-import { useEffect } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://heralds-fe.vercel.app';
-const DEFAULT_IMAGE = `${SITE_URL}/favicon.png`;
+const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1593030103066-0093718efeb9?auto=format&fit=crop&q=80&w=1200';
+
+/**
+ * Context used during SSR / build-time prerendering to collect route SEO metadata.
+ */
+export const SEOContext = createContext(null);
+
+export function buildCanonicalUrl(canonical = '') {
+  if (!canonical) return `${SITE_URL}/`;
+  if (canonical.startsWith('http')) return canonical;
+  if (canonical === '/') return `${SITE_URL}/`;
+  return `${SITE_URL}${canonical.startsWith('/') ? canonical : `/${canonical}`}`;
+}
 
 /**
  * Dynamic SEO Component for Heralds Sri Lanka
@@ -17,11 +29,25 @@ export default function SEO({
   schema = null,
   noindex = false
 }) {
+  const ssrCollector = useContext(SEOContext);
+  const fullCanonical = buildCanonicalUrl(canonical);
+  const robotsValue = noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+  // Capture metadata during SSR prerendering
+  if (ssrCollector) {
+    ssrCollector.title = title;
+    ssrCollector.description = description;
+    ssrCollector.canonical = fullCanonical;
+    ssrCollector.ogImage = ogImage;
+    ssrCollector.ogType = ogType;
+    ssrCollector.keywords = keywords;
+    ssrCollector.robots = robotsValue;
+    ssrCollector.schema = schema;
+  }
+
   useEffect(() => {
-    // 1. Title
     document.title = title;
 
-    // Helper to create or update meta tags
     const setMetaTag = (attribute, attrValue, content) => {
       if (!content) return;
       let el = document.querySelector(`meta[${attribute}="${attrValue}"]`);
@@ -33,7 +59,6 @@ export default function SEO({
       el.setAttribute('content', content);
     };
 
-    // Helper to create or update link tags
     const setLinkTag = (rel, href) => {
       if (!href) return;
       let el = document.querySelector(`link[rel="${rel}"]`);
@@ -45,18 +70,11 @@ export default function SEO({
       el.setAttribute('href', href);
     };
 
-    // 2. Canonical URL
-    const fullCanonical = canonical.startsWith('http')
-      ? canonical
-      : `${SITE_URL}${canonical.startsWith('/') ? canonical : `/${canonical}`}`;
     setLinkTag('canonical', fullCanonical);
-
-    // 3. Standard Metadata
     setMetaTag('name', 'description', description);
     if (keywords) setMetaTag('name', 'keywords', keywords);
-    setMetaTag('name', 'robots', noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large');
+    setMetaTag('name', 'robots', robotsValue);
 
-    // 4. Open Graph Tags
     setMetaTag('property', 'og:site_name', 'Heralds Sri Lanka');
     setMetaTag('property', 'og:title', title);
     setMetaTag('property', 'og:description', description);
@@ -65,13 +83,11 @@ export default function SEO({
     setMetaTag('property', 'og:image', ogImage);
     setMetaTag('property', 'og:locale', 'en_LK');
 
-    // 5. Twitter Card Tags
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', title);
     setMetaTag('name', 'twitter:description', description);
     setMetaTag('name', 'twitter:image', ogImage);
 
-    // 6. JSON-LD Structured Data
     let schemaScript = document.getElementById('dynamic-jsonld');
     if (schema) {
       if (!schemaScript) {
@@ -84,7 +100,7 @@ export default function SEO({
     } else if (schemaScript) {
       schemaScript.remove();
     }
-  }, [title, description, canonical, ogImage, ogType, keywords, schema, noindex]);
+  }, [title, description, fullCanonical, ogImage, ogType, keywords, schema, robotsValue]);
 
   return null;
 }
