@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import SEO from '../components/SEO.jsx';
-import { JOURNAL_ARTICLES } from '../data/editorialContent.js';
+import { JOURNAL_ARTICLES, FABRIC_OCCASION_GUIDE } from '../data/editorialContent.js';
 
 export function JournalIndex() {
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [query, setQuery] = useState('');
 
   const categories = ['All', ...Array.from(new Set(JOURNAL_ARTICLES.map(a => a.category)))];
-  const filtered = selectedCategory === 'All'
-    ? JOURNAL_ARTICLES
-    : JOURNAL_ARTICLES.filter(a => a.category === selectedCategory);
+  const filtered = JOURNAL_ARTICLES.filter(a => {
+    const matchesCat = selectedCategory === 'All' || a.category === selectedCategory;
+    const q = query.trim().toLowerCase();
+    const matchesQuery = !q || a.title.toLowerCase().includes(q) || a.excerpt.toLowerCase().includes(q);
+    return matchesCat && matchesQuery;
+  });
 
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    name: 'Heralds Men\'s Fashion & Style Journal — Sri Lanka',
+    name: "Heralds Men's Fashion & Style Journal — Sri Lanka",
     description: 'Editorial guides on printed shirts, tropical fabric selection, menswear sizing, and garment care tailored for Sri Lanka.',
     url: 'https://heralds-fe.vercel.app/journal',
     publisher: {
@@ -28,7 +32,7 @@ export function JournalIndex() {
     <main className="container fade-in" style={{ paddingTop: '150px', paddingBottom: '5rem' }}>
       <SEO
         title="Men's Fashion Journal & Style Guides | Heralds Sri Lanka"
-        description="Read original Sri Lankan men's style guides on choosing printed shirts, breathable tropical fabrics, shirt sizing, smart casual outfits, and garment care."
+        description="Read original Sri Lankan men's style guides on choosing printed shirts, breathable tropical fabrics, linen oversized fits, smart casual outfits, and garment care."
         canonical="/journal"
         keywords="Men's Fashion Blog Sri Lanka, Printed Shirts Style Guide, Shirt Fabric Guide Sri Lanka, Smart Casual Men Sri Lanka, Heralds Journal"
         schema={schema}
@@ -36,9 +40,20 @@ export function JournalIndex() {
 
       <div className="page-header">
         <h1 className="section-title">THE HERALDS JOURNAL</h1>
-        <p style={{ textAlign: 'center', color: '#555', maxWidth: '720px', margin: '-1rem auto 2.5rem', fontSize: '1.08rem', lineHeight: '1.7' }}>
-          In-depth style guides, textile research, and practical sizing advice curated for Sri Lankan men who value thoughtful tailoring and effortless comfort.
+        <p style={{ textAlign: 'center', color: '#555', maxWidth: '740px', margin: '-1rem auto 2rem', fontSize: '1.08rem', lineHeight: '1.7' }}>
+          In-depth Sri Lankan menswear guides, textile research, and practical sizing advice curated by the Heralds Tailoring &amp; Design Desk in Matara.
         </p>
+        <div style={{ maxWidth: '520px', margin: '0 auto 2rem' }}>
+          <input
+            type="text"
+            className="control-input"
+            style={{ borderRadius: '40px', padding: '13px 26px' }}
+            placeholder="Search style guides, linen, sizing, care..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search journal guides"
+          />
+        </div>
       </div>
 
       <div className="filters-container" style={{ marginBottom: '3rem' }}>
@@ -55,55 +70,91 @@ export function JournalIndex() {
         </div>
       </div>
 
-      <div className="journal-grid">
-        {filtered.map(article => (
-          <article
-            key={article.slug}
-            className="journal-card"
-            onClick={() => {
-              navigate(`/journal/${article.slug}`);
-              window.scrollTo(0, 0);
-            }}
-          >
-            <div className="journal-card-img-wrap">
-              <img
-                src={article.image}
-                alt={article.title}
-                className="journal-card-img"
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="journal-category-tag">{article.category}</span>
-            </div>
-            <div className="journal-card-body">
-              <div className="journal-meta">
-                <span>{article.publishedDate}</span>
-                <span>•</span>
-                <span>{article.readTime}</span>
+      {filtered.length === 0 ? (
+        <p style={{ textAlign: 'center', color: '#777', margin: '4rem 0' }}>No guides match &ldquo;{query}&rdquo;. Try another keyword.</p>
+      ) : (
+        <div className="journal-grid">
+          {filtered.map(article => (
+            <article
+              key={article.slug}
+              className="journal-card"
+              onClick={() => {
+                navigate(`/journal/${article.slug}`);
+                window.scrollTo(0, 0);
+              }}
+            >
+              <div className="journal-card-img-wrap">
+                <img
+                  src={article.image}
+                  alt={article.title}
+                  className="journal-card-img"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="journal-category-tag">{article.category}</span>
               </div>
-              <h2 className="journal-card-title">{article.title}</h2>
-              <p className="journal-card-excerpt">{article.excerpt}</p>
-              <a
-                href={`/journal/${article.slug}`}
-                className="journal-read-more"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  navigate(`/journal/${article.slug}`);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Read Full Guide →
-              </a>
-            </div>
-          </article>
-        ))}
-      </div>
+              <div className="journal-card-body">
+                <div className="journal-meta">
+                  <span>{article.updatedDate}</span>
+                  <span>•</span>
+                  <span>{article.readTime}</span>
+                </div>
+                <h2 className="journal-card-title">{article.title}</h2>
+                <p className="journal-card-excerpt">{article.excerpt}</p>
+                <a
+                  href={`/journal/${article.slug}`}
+                  className="journal-read-more"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    navigate(`/journal/${article.slug}`);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Read Full Guide →
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {/* Sri Lanka Occasion & Fabric Reference Table */}
+      <section style={{ marginTop: '5rem' }}>
+        <h2 className="section-title">SRI LANKAN DRESSING MATRIX</h2>
+        <p style={{ textAlign: 'center', color: '#666', marginBottom: '2rem' }}>
+          Quick reference matching local Sri Lankan occasions with ideal fabrics, collar cuts, and fits.
+        </p>
+        <div className="size-table-wrap">
+          <table className="size-table">
+            <thead>
+              <tr>
+                <th>Occasion</th>
+                <th>Shirt Style</th>
+                <th>Ideal Fabric</th>
+                <th>Recommended Fit</th>
+                <th>Pairing Tip</th>
+              </tr>
+            </thead>
+            <tbody>
+              {FABRIC_OCCASION_GUIDE.map(row => (
+                <tr key={row.occasion}>
+                  <td><strong>{row.occasion}</strong></td>
+                  <td>{row.recommendedStyle}</td>
+                  <td>{row.recommendedFabric}</td>
+                  <td>{row.recommendedFit}</td>
+                  <td>{row.pairingTip}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section className="seo-brand-intro" style={{ marginTop: '5rem' }}>
-        <h2>EXPLORE OUR SHIRTS &amp; SIZING TOOLS</h2>
+        <h2>ABOUT THE HERALDS EDITORIAL &amp; TAILORING DESK</h2>
         <p>
-          Put these guides into practice. Browse our latest printed shirts, Oxford button-downs, and casual essentials, or use our interactive Sri Lankan size calculator to confirm your measurements before ordering.
+          Every guide in The Heralds Journal is written from hands-on garment cutting, fabric testing, and customer sizing feedback at our Kekanadura, Matara atelier. We publish practical advice tailored specifically to Sri Lanka&apos;s tropical heat, local occasions, and online shopping standards.
         </p>
         <div style={{ marginTop: '1.5rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
           <button className="btn-primary" onClick={() => { navigate('/products'); window.scrollTo(0, 0); }}>Browse Collection</button>

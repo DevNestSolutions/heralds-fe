@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { JOURNAL_ARTICLES } from '../src/data/editorialContent.js';
+import { loadBuildCatalog } from './fetch-catalog.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,6 +19,10 @@ function escapeHtml(str = '') {
     .replace(/>/g, '&gt;');
 }
 
+function serializeInitialData(data) {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 function replaceOrInsertMeta(html, pattern, replacement, fallbackAnchor = '</head>') {
   if (pattern.test(html)) {
     return html.replace(pattern, replacement);
@@ -25,7 +30,7 @@ function replaceOrInsertMeta(html, pattern, replacement, fallbackAnchor = '</hea
   return html.replace(fallbackAnchor, `    ${replacement}\n  ${fallbackAnchor}`);
 }
 
-function applySeoToHtml(template, renderedHtml, seo) {
+function applySeoToHtml(template, renderedHtml, seo, initialData) {
   let out = template.replace('<div id="root"></div>', `<div id="root">${renderedHtml}</div>`);
 
   if (seo.title) {
@@ -110,9 +115,16 @@ function applySeoToHtml(template, renderedHtml, seo) {
     );
   }
 
+  const headInjections = [];
   if (seo.schema) {
-    const schemaTag = `<script id="dynamic-jsonld" type="application/ld+json">${JSON.stringify(seo.schema)}</script>`;
-    out = out.replace('</head>', `    ${schemaTag}\n  </head>`);
+    headInjections.push(`<script id="dynamic-jsonld" type="application/ld+json">${JSON.stringify(seo.schema)}</script>`);
+  }
+  if (initialData && Array.isArray(initialData.products) && initialData.products.length > 0) {
+    headInjections.push(`<script>window.__HERALDS_INITIAL_DATA__=${serializeInitialData(initialData)};</script>`);
+  }
+
+  if (headInjections.length > 0) {
+    out = out.replace('</head>', `    ${headInjections.join('\n    ')}\n  </head>`);
   }
 
   return out;
@@ -127,6 +139,8 @@ async function run() {
   const ssrEntry = path.join(ssrDir, 'entry-server.js');
   const { render } = await import(pathToFileURL(ssrEntry).href);
 
+  const initialData = await loadBuildCatalog();
+
   const staticRoutes = [
     '/',
     '/products',
@@ -138,12 +152,13 @@ async function run() {
     '/privacy-policy',
     '/terms',
     '/about',
-    '/contact'
+    '/contact',
+    ...initialData.products.map(p => `/product/${p.id}`)
   ];
 
   for (const route of staticRoutes) {
-    const { html, seo } = render(route);
-    const fullPage = applySeoToHtml(template, html, seo);
+    const { html, seo } = render(route, initialData);
+    const fullPage = applySeoToHtml(template, html, seo, initialData);
 
     if (route === '/') {
       fs.writeFileSync(path.join(distDir, 'index.html'), fullPage, 'utf-8');
@@ -156,7 +171,6 @@ async function run() {
     console.log(`Prerendered: ${route}`);
   }
 
-  // Clean up temporary SSR build directory
   fs.rmSync(ssrDir, { recursive: true, force: true });
   console.log(`Successfully prerendered ${staticRoutes.length} routes.`);
 }

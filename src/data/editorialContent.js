@@ -10,15 +10,15 @@ export const JOURNAL_ARTICLES = [
     shortTitle: "Printed Shirts Styling Guide for Sri Lanka",
     category: "Style Guide",
     publishedDate: "2026-11-15",
-    updatedDate: "2026-11-28",
-    readTime: "6 min read",
+    updatedDate: "2026-12-10",
+    readTime: "7 min read",
     author: "Heralds Tailoring & Design Desk",
     image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&q=80&w=1200",
     excerpt: "Learn how to choose, pair, and wear men's printed shirts in Sri Lanka's tropical climate—from subtle micro-motifs for Colombo smart-casual offices to bold weekend statement prints.",
     keywords: "Printed Shirts Sri Lanka, Men's Printed Shirts, Casual Shirts Sri Lanka, Men's Fashion Sri Lanka, Heralds Style Guide",
     keyTakeaways: [
       "Choose breathable natural cottons or combed cotton blends to stay cool in 28°C–34°C Sri Lankan humidity.",
-      "Match print scale to your frame and setting: subtle micro-prints work for smart-casual workspaces, while botanical and heritage motifs shine at coastal and weekend events.",
+      "Match print scale to your frame and setting: subtle micro-prints work for smart-casual workspaces, while heritage and botanical motifs shine at coastal and weekend events.",
       "Balance bold printed shirts with solid, neutral chinos, linen trousers, or tailored shorts so the pattern remains the focal point."
     ],
     sections: [
@@ -26,7 +26,7 @@ export const JOURNAL_ARTICLES = [
         heading: "Why Printed Shirts Are Essential in a Sri Lankan Wardrobe",
         paragraphs: [
           "Living in Sri Lanka means dressing for warmth, coastal breezes, sudden monsoon showers, and vibrant social calendars that shift effortlessly from weekday meetings in Colombo to weekend getaways in Galle, Ella, or Matara. Unlike heavy multi-layered menswear designed for temperate climates, a well-tailored printed shirt delivers personality and polish in a single breathable layer.",
-          "Across Sri Lanka, men's fashion has steadily evolved beyond plain solid office shirts. Today, expressive printed shirts—ranging from refined geometric patterns and heritage-inspired motifs to understated tropical silhouettes—allow men to stand out cleanly without sacrificing comfort or sophistication."
+          "Across Sri Lanka, men's fashion has steadily evolved beyond plain solid office shirts. Today, expressive printed shirts—ranging from refined geometric patterns and heritage-inspired motifs such as Sri Lankan elephant prints to understated tropical silhouettes—allow men to stand out cleanly without sacrificing comfort or sophistication."
         ]
       },
       {
@@ -60,8 +60,8 @@ export const JOURNAL_ARTICLES = [
     shortTitle: "Best Shirt Fabrics for Tropical Weather",
     category: "Fabric & Craft",
     publishedDate: "2026-11-18",
-    updatedDate: "2026-11-28",
-    readTime: "5 min read",
+    updatedDate: "2026-12-10",
+    readTime: "6 min read",
     author: "Heralds Textile Research",
     image: "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&q=80&w=1200",
     excerpt: "Humidity and heat expose poor fabric choices immediately. Compare combed cotton, Oxford weave, poplin, and linen blends to pick shirts that stay fresh all day in Sri Lanka.",
@@ -76,7 +76,7 @@ export const JOURNAL_ARTICLES = [
         heading: "The Humidity Problem: Why Cheap Synthetics Fail",
         paragraphs: [
           "Many mass-market shirts rely heavily on virgin polyester to cut costs and resist creasing. Unfortunately, in Sri Lanka's year-round humidity (often 70%–85%), synthetic fibers trap body heat and moisture against the skin, leading to discomfort and visible sweat patches within minutes of stepping outdoors.",
-          "Natural fibers—especially long-staple combed cotton and cotton-rich weaves—allow air to circulate through microscopic gaps in the yarn while absorbing moisture naturally so it can evaporate."
+          "Natural fibers—especially long-staple combed cotton, linen, and cotton-rich weaves—allow air to circulate through microscopic gaps in the yarn while absorbing moisture naturally so it can evaporate."
         ]
       },
       {
@@ -84,14 +84,14 @@ export const JOURNAL_ARTICLES = [
         paragraphs: [
           "• Combed Cotton Poplin: Smooth, crisp, and lightweight with a subtle sheen. Ideal for refined casual shirts and clean printed designs that need sharp color definition.",
           "• Oxford Cotton: Woven in a basketweave structure that is slightly heavier yet remarkably breathable. Oxford button-downs hold their collar shape without feeling stiff, making them a staple for Colombo office-to-dinner dressing.",
-          "• Cotton-Linen Blends: Combines the airy texture and cooling airflow of flax linen with the softer drape and easier ironing of cotton—perfect for coastal holidays and outdoor daytime events.",
+          "• Linen & Cotton-Linen Blends: Combines the airy texture and cooling airflow of flax linen with the softer drape and easier ironing of cotton—perfect for coastal holidays and outdoor daytime events.",
           "• Heavyweight Jersey & Streetwear Cottons: Best suited for structured T-shirts and relaxed overshirts that maintain a boxy, modern silhouette without clinging."
         ]
       },
       {
         heading: "How We Select Fabrics at Our Matara Atelier",
         paragraphs: [
-          "At Heralds, every garment begins with fabric testing tailored to local conditions. We prioritize resilient cotton weaves with balanced yarn weights that retain dye vibrancy after repeated washing while staying cool during long commutes and outdoor events across Sri Lanka."
+          "At Heralds, every garment begins with fabric testing tailored to local conditions. We prioritize resilient cotton and linen-blend weaves with balanced yarn weights that retain dye vibrancy after repeated washing while staying cool during long commutes and outdoor events across Sri Lanka."
         ]
       }
     ]
@@ -102,8 +102,8 @@ export const JOURNAL_ARTICLES = [
     shortTitle: "Men's Shirt Fit & Sizing Guide",
     category: "Fit & Tailoring",
     publishedDate: "2026-11-20",
-    updatedDate: "2026-11-29",
-    readTime: "5 min read",
+    updatedDate: "2026-12-10",
+    readTime: "6 min read",
     author: "Heralds Tailoring & Design Desk",
     image: "https://images.unsplash.com/photo-1594938291221-94f18cbb5660?auto=format&fit=crop&q=80&w=1200",
     excerpt: "Unsure whether to order Medium or Large, Slim Fit or Regular Fit? Use this practical Sri Lankan men's measurement checklist to get a confident fit every time you buy online.",
@@ -126,7 +126,7 @@ export const JOURNAL_ARTICLES = [
         paragraphs: [
           "• Slim Fit: Tapered slightly through the waist and chest with narrower armholes. Best if you prefer a sharp, tailored outline under blazers or tucked into formal trousers.",
           "• Regular Fit: Our most versatile Sri Lankan everyday silhouette. Straighter through the torso with comfortable shoulder mobility and extra airflow—ideal for printed casual shirts and warm afternoons.",
-          "• Oversized / Relaxed Fit: Dropped shoulders, wider sleeves, and generous room through the body. Built for contemporary street style and effortless layering over a crisp white tee."
+          "• Oversized / Baggy Fit: Dropped shoulders, wider sleeves, and generous room through the body. Built for contemporary street style and effortless layering over a crisp white tee."
         ]
       },
       {
@@ -143,16 +143,16 @@ export const JOURNAL_ARTICLES = [
     shortTitle: "Smart Casual Dressing in Sri Lanka",
     category: "Style Guide",
     publishedDate: "2026-11-22",
-    updatedDate: "2026-11-30",
-    readTime: "6 min read",
+    updatedDate: "2026-12-10",
+    readTime: "7 min read",
     author: "Heralds Editorial Desk",
     image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&q=80&w=1200",
     excerpt: "Master Sri Lanka's most misunderstood dress code. Practical outfit formulas for tech offices, client lunches, garden weddings, and upscale evenings.",
     keywords: "Smart Casual Men Sri Lanka, Men's Fashion Colombo, Casual Shirts Sri Lanka, Wedding Guest Outfit Men Sri Lanka",
     keyTakeaways: [
       "Smart casual bridges formal suiting and relaxed weekend wear by pairing tailored structure with breathable casual fabrics.",
-      "A Chinese-collar shirt or crisp Oxford button-down with dark chinos outperforms an ill-fitting suit in warm outdoor venues.",
-      "Neutral palettes (ivory, navy, charcoal, olive, burgundy) give maximum outfit combinations with fewer pieces."
+      "A Mandarin-collar shirt or crisp Oxford button-down with dark chinos outperforms an ill-fitting suit in warm outdoor venues.",
+      "Neutral palettes (ivory, navy, charcoal, olive, burgundy, mustard brown) give maximum outfit combinations with fewer pieces."
     ],
     sections: [
       {
@@ -166,14 +166,125 @@ export const JOURNAL_ARTICLES = [
         heading: "Three Reliable Outfit Formulas",
         paragraphs: [
           "1. The Modern Workspace Formula: Pair a crisp Oxford button-down (white, sky, or subtle micro-print) with tailored navy or charcoal chinos and leather loafers. Roll the sleeves neatly just below the elbow for an approachable, sharp presence.",
-          "2. The Evening & Dinner Formula: Choose a tailored Chinese-collar shirt in black, burgundy, or deep navy paired with stone or dark grey trousers. Minimalist, sleek, and effortlessly commanding under warm evening lighting.",
-          "3. The Daytime Garden / Coastal Event Formula: Combine a light breathable printed shirt or textured cotton shirt with sand linen-blend trousers and clean suede loafers."
+          "2. The Evening & Dinner Formula: Choose a tailored Mandarin-collar shirt in black, maroon, or deep navy paired with stone or dark grey trousers. Minimalist, sleek, and effortlessly commanding under warm evening lighting.",
+          "3. The Daytime Garden / Coastal Event Formula: Combine a light breathable printed shirt or mustard/olive textured cotton shirt with sand linen-blend trousers and clean suede loafers."
         ]
       },
       {
         heading: "Building a Capsule Wardrobe on a Realistic Budget",
         paragraphs: [
-          "You do not need twenty shirts to dress well. Start with five versatile staples: one crisp white Oxford, one dark navy button-down, one olive or burgundy Chinese-collar shirt, and two signature printed shirts that reflect your personal style. Every piece should mix seamlessly with two pairs of neutral chinos."
+          "You do not need twenty shirts to dress well. Start with five versatile staples: one crisp white Oxford, one dark navy or black Mandarin-collar shirt, one earthy smart-casual tone (olive, maroon, or mustard), and two signature printed shirts that reflect your personal style. Every piece should mix seamlessly with two pairs of neutral chinos."
+        ]
+      }
+    ]
+  },
+  {
+    slug: 'linen-oversized-baggy-shirts-sri-lanka',
+    title: "Men's Linen & Oversized Baggy Shirts in Sri Lanka: Styling Relaxed Fits Cleanly",
+    shortTitle: "Linen & Oversized Shirts Guide",
+    category: "Fit & Tailoring",
+    publishedDate: "2026-12-03",
+    updatedDate: "2026-12-10",
+    readTime: "6 min read",
+    author: "Heralds Tailoring & Design Desk",
+    image: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&q=80&w=1200",
+    excerpt: "Oversized and baggy linen shirts are booming across Sri Lanka. Discover how to wear relaxed silhouettes so they look curated and effortless rather than sloppy.",
+    keywords: "Oversized Shirt Sri Lanka, Linen Shirt Men Sri Lanka, Baggy Shirt Sri Lanka, Streetwear Men Sri Lanka",
+    keyTakeaways: [
+      "Balance an oversized or baggy linen shirt with clean, straight-leg or slightly tapered trousers to anchor your silhouette.",
+      "Choose short-sleeve baggy linen shirts for humid coastal afternoons and long-sleeve relaxed linen shirts with rolled cuffs for breezy evenings.",
+      "Keep inner layering minimal: a heavyweight white or black crew-neck tee under an unbuttoned linen shirt creates sharp vertical lines."
+    ],
+    sections: [
+      {
+        heading: "Why Baggy & Linen Shirts Fit Sri Lanka Naturally",
+        paragraphs: [
+          "In high-humidity cities like Colombo, Negombo, and Matara, tight clothing traps heat immediately. Relaxed and oversized linen shirts allow air to move freely across the chest and back, keeping body temperature noticeably lower while embracing contemporary Asian streetwear aesthetics.",
+          "When crafted in breathable linen or linen-cotton weaves, a slightly looser silhouette drapes naturally instead of clinging, creating a confident, unhurried look suited to cafe meetups, creative studios, and weekend travel."
+        ]
+      },
+      {
+        heading: "The Proportion Rule: Loose Top, Structured Bottom",
+        paragraphs: [
+          "The most common mistake with oversized shirts is pairing them with overly wide, shapeless pants and bulky shoes all at once without balancing proportions. Instead, wear your oversized linen shirt with clean straight-fit chinos, tailored drawstring linen trousers, or knee-length chino shorts.",
+          "If you wear the shirt unbuttoned over a crew-neck T-shirt, tuck the inner tee neatly into your trouser waistband while leaving the linen shirt open—this visually lengthens your legs and keeps the outfit looking deliberate."
+        ]
+      },
+      {
+        heading: "Short Sleeve vs. Long Sleeve Linen",
+        paragraphs: [
+          "Short-sleeve baggy linen shirts are effortless one-and-done pieces for daytime heat. Long-sleeve oversized linen shirts offer greater versatility: wear the cuffs buttoned for air-conditioned interiors or folded twice above the forearm for coastal dinners and evening outings."
+        ]
+      }
+    ]
+  },
+  {
+    slug: 'mandarin-collar-shirts-sri-lanka-guide',
+    title: "Mandarin Collar Shirts in Sri Lanka: Modern Heritage Wear for Festive & Office Looks",
+    shortTitle: "Mandarin Collar Shirts Guide",
+    category: "Style Guide",
+    publishedDate: "2026-12-05",
+    updatedDate: "2026-12-10",
+    readTime: "5 min read",
+    author: "Heralds Tailoring & Design Desk",
+    image: "https://images.unsplash.com/photo-1593030103066-0093718efeb9?auto=format&fit=crop&q=80&w=1200",
+    excerpt: "Why the Mandarin (Chinese) collar shirt has become a modern Sri Lankan favorite for Sinhala & Tamil New Year, weddings, Eid, and smart-casual office days.",
+    keywords: "Mandarin Collar Shirt Sri Lanka, Chinese Collar Shirt Sri Lanka, Men's Festive Shirt Sri Lanka",
+    keyTakeaways: [
+      "A Mandarin collar removes folded collar bulk, keeping your neckline cool and clean without needing a necktie.",
+      "Black and white Mandarin collar shirts are wardrobe chameleons—dress them up with pleated trousers or keep them relaxed with dark jeans.",
+      "Ensure the collar band sits comfortably without pinching when the top button is fastened."
+    ],
+    sections: [
+      {
+        heading: "The Appeal of the Mandarin (Chinese) Collar",
+        paragraphs: [
+          "Known locally as both the Mandarin collar and Chinese collar, this clean stand-up neckline sits neatly around the neck with no fold-over flaps. In Sri Lanka's climate, removing the extra collar layer immediately feels lighter while projecting poised, minimalist elegance.",
+          "For men who find traditional buttoned shirts too formal without a tie—yet want something sharper than a polo or T-shirt—the Mandarin collar occupies the ideal middle ground."
+        ]
+      },
+      {
+        heading: "Where to Wear a Mandarin Collar Shirt in Sri Lanka",
+        paragraphs: [
+          "• Cultural & Festive Celebrations: Paired with crisp white or beige sarongs, chinos, or linen pants for Avurudu, weddings, and family gatherings.",
+          "• Modern Office & Client Presentations: Under a dark unstructured blazer or worn solo with tailored trousers for a sleek architectural profile.",
+          "• Evening Dinners: A black Mandarin-collar shirt worn with top button undone and sleeves lightly rolled delivers understated sophistication."
+        ]
+      }
+    ]
+  },
+  {
+    slug: 'buying-shirts-online-sri-lanka-checklist',
+    title: "How to Buy Men's Shirts Online in Sri Lanka Safely: Quality, Sizing & COD Tips",
+    shortTitle: "Smart Guide to Buying Shirts Online in LK",
+    category: "Buyer's Guide",
+    publishedDate: "2026-12-07",
+    updatedDate: "2026-12-10",
+    readTime: "6 min read",
+    author: "Heralds Customer Experience Team",
+    image: "https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&q=80&w=1200",
+    excerpt: "Avoid disappointment when shopping for men's clothing online in Sri Lanka. Learn how to verify real brands, confirm chest measurements, and use Cash on Delivery wisely.",
+    keywords: "Buy Shirts Online Sri Lanka, Online Clothing Store Sri Lanka, Cash on Delivery Shirts Sri Lanka, Men's Shopping Tips",
+    keyTakeaways: [
+      "Verify clear Sri Lankan contact details (+94 phone/WhatsApp), physical atelier/store address, and transparent exchange terms before ordering.",
+      "Always check chest measurements in inches rather than guessing S, M, or L across unfamiliar stores.",
+      "Take advantage of Cash on Delivery (COD) and direct WhatsApp confirmation to confirm color, size, and delivery timeline before dispatch."
+    ],
+    sections: [
+      {
+        heading: "What Separates Reliable Sri Lankan Brands from Anonymous Resellers",
+        paragraphs: [
+          "Online apparel shopping in Sri Lanka has grown rapidly, yet buyers frequently worry about receiving thin synthetic knockoffs, wrong sizes, or unreturned messages after payment. Before placing an order with any clothing store, look for four concrete trust signals:",
+          "1. Verifiable local contact details: A working +94 phone/WhatsApp line, email address, and real physical address in Sri Lanka.",
+          "2. Clear measurement charts & exchange policies: Reputable brands publish actual garment dimensions and straightforward 7-day size exchange rules.",
+          "3. Transparent LKR pricing and payment choices: Clear Cash on Delivery (COD) or verified local bank transfer options with zero surprise courier fees.",
+          "4. Fabric & care honesty: Clear disclosure of cotton, Oxford, or linen weaves along with realistic delivery windows (1–4 business days islandwide)."
+        ]
+      },
+      {
+        heading: "Using WhatsApp Confirmations to Your Advantage",
+        paragraphs: [
+          "Unlike faceless automated marketplaces, ordering through a dedicated brand WhatsApp desk lets you double-check shoulder width, sleeve length, or fabric weight in seconds before the courier picks up your parcel. Sharing your chest measurement and preferred fit (Slim, Regular, or Oversized) helps ensure your shirt fits right out of the package."
         ]
       }
     ]
@@ -184,10 +295,10 @@ export const JOURNAL_ARTICLES = [
     shortTitle: "Shirt Care & Longevity Guide",
     category: "Garment Care",
     publishedDate: "2026-11-25",
-    updatedDate: "2026-12-01",
-    readTime: "4 min read",
+    updatedDate: "2026-12-10",
+    readTime: "5 min read",
     author: "Heralds Tailoring & Design Desk",
-    image: "https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&q=80&w=1200",
+    image: "https://images.unsplash.com/photo-1534030347209-467a5b0ad3e6?auto=format&fit=crop&q=80&w=1200",
     excerpt: "Protect vibrant prints, collar stiffness, and cotton fibers from harsh sun fading and shrinkage with these simple care habits tailored for Sri Lankan households.",
     keywords: "How to Care for Printed Shirts, Prevent Shirt Shrinking, Cotton Shirt Care Sri Lanka, Men's Clothing Care",
     keyTakeaways: [
@@ -217,6 +328,37 @@ export const JOURNAL_ARTICLES = [
         ]
       }
     ]
+  }
+];
+
+export const FABRIC_OCCASION_GUIDE = [
+  {
+    occasion: "Colombo Office & Client Meetings",
+    recommendedStyle: "Oxford Button-Down or Mandarin Collar",
+    recommendedFabric: "Combed Cotton Oxford (150–170 GSM) or Poplin",
+    recommendedFit: "Slim Fit or Regular Fit",
+    pairingTip: "Pair with navy or charcoal tailored chinos and dark leather loafers."
+  },
+  {
+    occasion: "Weekend & Coastal Trips (Galle / Matara / Ella)",
+    recommendedStyle: "Printed Short-Sleeve or Baggy Linen Shirt",
+    recommendedFabric: "Linen-Cotton Blend or Lightweight Printed Cotton (115–140 GSM)",
+    recommendedFit: "Regular Fit or Oversized Baggy Fit",
+    pairingTip: "Pair with stone chino shorts or relaxed drawstring linen trousers."
+  },
+  {
+    occasion: "Evening Dinners, Weddings & Festive Events",
+    recommendedStyle: "Mandarin Collar or Deep-Tone Smart Casual Shirt",
+    recommendedFabric: "Textured Cotton or Fine Linen Weave in Black, Maroon, or Navy",
+    recommendedFit: "Regular Fit or Tailored Slim Fit",
+    pairingTip: "Wear untucked with crisp grey/cream trousers or traditional festive attire."
+  },
+  {
+    occasion: "Everyday Campus & Casual Outings",
+    recommendedStyle: "Short-Sleeve Printed Shirt or Oversized Tee",
+    recommendedFabric: "Breathable Ring-Spun Cotton",
+    recommendedFit: "Regular Fit or Oversized Fit",
+    pairingTip: "Layer unbuttoned over a clean white crew-neck tee with dark denim."
   }
 ];
 
