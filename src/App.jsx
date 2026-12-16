@@ -5,6 +5,7 @@ import logoUrl from './assets/logo.png';
 import SEO from './components/SEO.jsx';
 import { JournalIndex, JournalArticle } from './pages/JournalPage.jsx';
 import SizeGuidePage from './pages/SizeGuidePage.jsx';
+import CustomStudioPage from './pages/CustomStudioPage.jsx';
 import { ShippingReturnsPage, PrivacyPolicyPage, TermsPage } from './pages/PolicyPages.jsx';
 import { JOURNAL_ARTICLES, FAQ_ITEMS } from './data/editorialContent.js';
 import {
@@ -18,8 +19,7 @@ import {
   trackSelectItem,
   trackViewItem,
   trackWhatsAppOrder,
-  trackContactClick,
-  trackCustomOrderSubmit
+  trackContactClick
 } from './utils/analytics.js';
 
 const HOME_CAROUSEL_LINES = [
@@ -31,14 +31,6 @@ const HOME_CAROUSEL_LINES = [
 ];
 
 const STYLE_FILTERS = ['Street Style', 'Casual Wear', 'Everyday Fits', 'Smart Casual', 'Minimal Style', 'Trending Now', 'New Arrivals'];
-
-const SHIRT_COLORS = [
-  { label: 'White', hex: '#FFFFFF' },
-  { label: 'Black', hex: '#222222' },
-  { label: 'Navy Blue', hex: '#1C2841' },
-  { label: 'Burgundy', hex: '#800020' },
-  { label: 'Olive', hex: '#556B2F' }
-];
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://heralds-be.vercel.app';
 
@@ -435,24 +427,6 @@ function App({ initialProducts = [], initialCategories = [] }) {
   const [contactForm, setContactForm] = useState({ name: '', email: '', phone: '', message: '' });
   const [contactSent, setContactSent] = useState(false);
 
-  const [customConfig, setCustomConfig] = useState({
-    sleeveType: 'Short Sleeve',
-    collarType: 'Normal Collar',
-    fitType: 'Regular Fit',
-    pocket: 'Without Pocket',
-    shirtColor: '#FFFFFF',
-    shirtColorName: 'White',
-    enableText: false,
-    customText: '',
-    extraNotes: ''
-  });
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedImageUrl, setGeneratedImageUrl] = useState(null);
-  const [showOrderForm, setShowOrderForm] = useState(false);
-  const [orderDetails, setOrderDetails] = useState({ name: '', email: '', phone: '', address: '' });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
-
   const loadCatalog = (background = false) => {
     if (!background) setLoading(true);
     setFetchError(false);
@@ -553,7 +527,6 @@ function App({ initialProducts = [], initialCategories = [] }) {
   }, [products, searchTerm, activeCategory, activeStyle]);
 
   const navTo = (path) => {
-    if (path === '/customizable') setGeneratedImageUrl(null);
     navigate(path);
     window.scrollTo(0, 0);
   };
@@ -584,67 +557,6 @@ function App({ initialProducts = [], initialCategories = [] }) {
     trackWhatsAppOrder(productName, color, size, price);
     const text = encodeURIComponent(`Hi Heralds Sri Lanka! I would like to order the ${productName}.\nColor: ${color}\nSize: ${size}`);
     window.open(`https://wa.me/94705700616?text=${text}`, '_blank');
-  };
-
-  const handleGeneratePreview = async () => {
-    if (isGenerating) return;
-    setIsGenerating(true);
-    setGeneratedImageUrl(null);
-
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/generate-shirt`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ options: customConfig })
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || 'AI Generation Failed');
-      }
-
-      const blob = await res.blob();
-      const imageUrl = URL.createObjectURL(blob);
-      setGeneratedImageUrl(imageUrl);
-    } catch (err) {
-      console.error(err);
-      alert(`AI Generation Failed: ${err.message}`);
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  const handleFinalSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    try {
-      const payload = {
-        orderDetails,
-        configuration: customConfig,
-        prompt: `${customConfig.shirtColorName || customConfig.shirtColor} ${customConfig.fitType} shirt, ${customConfig.sleeveType}, ${customConfig.collarType}, ${customConfig.pocket}, minimal streetwear fashion, centered front-facing t-shirt mockup, realistic clothing product photography, studio lighting, clean white background, high detail` + (customConfig.enableText ? `, with text "${customConfig.customText}" printed on chest` : ''),
-        imageUrl: generatedImageUrl
-      };
-
-      const res = await fetch(`${API_BASE_URL}/api/custom-order`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      const result = await res.json();
-      if (result.success) {
-        trackCustomOrderSubmit(orderDetails, customConfig);
-        setSubmitSuccess(true);
-      } else {
-        alert('Order processing failed. Please try again.');
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Failed to connect to the server.');
-    } finally {
-      setIsSubmitting(false);
-    }
   };
 
   return (
@@ -981,87 +893,7 @@ function App({ initialProducts = [], initialCategories = [] }) {
           />
         } />
 
-        <Route path="/customizable" element={
-          <main className="container fade-in" style={{ paddingTop: '150px', paddingBottom: '5rem' }}>
-            <SEO
-              title="Custom Shirt Studio | Tailored Shirts in Sri Lanka | Heralds"
-              description="Design your custom shirt with Heralds AI Studio. Choose your collar, fit, sleeves, and fabric palette. Tailored for you in Sri Lanka with islandwide delivery."
-              canonical="/customizable"
-              keywords="Custom Shirts Sri Lanka, Tailored Shirts Sri Lanka, Bespoke Men's Fashion Sri Lanka, AI Fashion Studio Sri Lanka"
-            />
-
-            <div className="page-header" style={{ marginBottom: '4rem' }}>
-              <h1 className="section-title">AI FASHION STUDIO</h1>
-              <p style={{ textAlign: 'center', color: '#666', fontSize: '1.1rem' }}>Architect a garment unique to your vision, tailored to perfection in Sri Lanka.</p>
-            </div>
-
-            <div className="customizer-layout">
-              <div className="customizer-canvas-wrapper">
-                {isGenerating ? (
-                  <div className="loading-state">
-                    <div className="spinner"></div>
-                    <p style={{ fontWeight: '600', marginTop: '20px' }}>CONSTRUCTING VISION...</p>
-                  </div>
-                ) : generatedImageUrl ? (
-                  <div className="preview-container fade-in" style={{ position: 'relative', width: '100%', height: '100%' }}>
-                    <img src={generatedImageUrl} alt="Custom AI Shirt Preview - Heralds Sri Lanka" className="generated-ai-image" />
-                    <div className="preview-overlay-actions">
-                      <button className="btn-secondary" style={{ background: 'white' }} onClick={handleGeneratePreview}>Redesign</button>
-                      <button className="btn-primary" onClick={() => setShowOrderForm(true)}>Confirm Order</button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="empty-preview">
-                    <h3 style={{ fontSize: '2rem', marginBottom: '10px' }}>STREETWEAR CANVAS</h3>
-                    <p>Select your specs and generate a high-fidelity preview.</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="customizer-controls">
-                <h3 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>SPECIFICATIONS</h3>
-                <div className="control-group"><label>SLEEVE</label><select className="control-select" value={customConfig.sleeveType} onChange={(e) => setCustomConfig({ ...customConfig, sleeveType: e.target.value })}><option>Short Sleeve</option><option>Long Sleeve</option></select></div>
-                <div className="control-group"><label>COLLAR</label><select className="control-select" value={customConfig.collarType} onChange={(e) => setCustomConfig({ ...customConfig, collarType: e.target.value })}><option>Normal Collar</option><option>Chinese Collar</option></select></div>
-                <div className="control-group"><label>FIT</label><select className="control-select" value={customConfig.fitType} onChange={(e) => setCustomConfig({ ...customConfig, fitType: e.target.value })}><option>Regular Fit</option><option>Slim Fit</option><option>Oversized Fit</option></select></div>
-                <div className="control-group"><label>POCKET</label><select className="control-select" value={customConfig.pocket} onChange={(e) => setCustomConfig({ ...customConfig, pocket: e.target.value })}><option>Without Pocket</option><option>With Pocket</option></select></div>
-                <div className="control-group">
-                  <label>FABRIC PALETTE</label>
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    {SHIRT_COLORS.map(c => (
-                      <button
-                        key={c.hex}
-                        aria-label={`Color ${c.label}`}
-                        style={{ backgroundColor: c.hex, width: '30px', height: '30px', borderRadius: '50%', border: customConfig.shirtColor === c.hex ? '2px solid var(--accent)' : '1px solid #ddd', cursor: 'pointer' }}
-                        onClick={() => setCustomConfig({ ...customConfig, shirtColor: c.hex, shirtColorName: c.label })}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <button className="btn-primary" style={{ width: '100%', marginTop: '2rem' }} onClick={handleGeneratePreview} disabled={isGenerating}>
-                  {isGenerating ? 'GENERATING...' : 'GENERATE AI PREVIEW'}
-                </button>
-              </div>
-            </div>
-
-            <section style={{ marginTop: '5rem' }}>
-              <h2 className="section-title">HOW OUR BESPOKE STUDIO WORKS</h2>
-              <div className="studio-guide-grid">
-                <div className="studio-guide-card">
-                  <h3>01. Configure Silhouette &amp; Collar</h3>
-                  <p>Choose between Regular, Slim, or Oversized proportions, Normal or Chinese collar styles, and short or long sleeves suited for Sri Lanka&apos;s climate.</p>
-                </div>
-                <div className="studio-guide-card">
-                  <h3>02. Preview &amp; Confirm Measurements</h3>
-                  <p>Generate an instant visual mockup, submit your delivery details, and our Matara tailoring team confirms chest and length measurements via WhatsApp.</p>
-                </div>
-                <div className="studio-guide-card">
-                  <h3>03. Tailored &amp; Delivered Islandwide</h3>
-                  <p>Custom garments start at Rs. 5,000, crafted from breathable cotton weaves in 4–6 business days with courier delivery anywhere in Sri Lanka.</p>
-                </div>
-              </div>
-            </section>
-          </main>
-        } />
+        <Route path="/customizable" element={<CustomStudioPage />} />
 
         <Route path="/journal" element={<JournalIndex />} />
         <Route path="/journal/:slug" element={<JournalArticle />} />
@@ -1270,32 +1102,6 @@ function App({ initialProducts = [], initialCategories = [] }) {
           </main>
         } />
       </Routes>
-
-      {showOrderForm && (
-        <div className="modal-overlay">
-          <div className="modal-content fade-in">
-            <button className="btn-close-modal" onClick={() => setShowOrderForm(false)} aria-label="Close modal">&times;</button>
-            {submitSuccess ? (
-              <div style={{ textAlign: 'center' }}>
-                <h2 style={{ fontSize: '3rem', marginBottom: '1rem' }}>CONFIRMED</h2>
-                <p>Your custom vision has been received. Our tailoring team in Sri Lanka will contact you via WhatsApp for final measurement confirmations.</p>
-                <button className="btn-primary" style={{ marginTop: '2rem' }} onClick={() => setShowOrderForm(false)}>Back to Studio</button>
-              </div>
-            ) : (
-              <form onSubmit={handleFinalSubmit}>
-                <h2 style={{ marginBottom: '2rem' }}>Custom Shirt Fulfillment Details</h2>
-                <div className="control-group"><label>Full Name</label><input required className="control-input" value={orderDetails.name} onChange={(e) => setOrderDetails({ ...orderDetails, name: e.target.value })} /></div>
-                <div className="control-group" style={{ marginTop: '1.5rem' }}><label>Email Address</label><input required className="control-input" type="email" value={orderDetails.email} onChange={(e) => setOrderDetails({ ...orderDetails, email: e.target.value })} /></div>
-                <div className="control-group" style={{ marginTop: '1.5rem' }}><label>Phone Number (WhatsApp Preferred)</label><input required className="control-input" type="tel" placeholder="+94..." value={orderDetails.phone} onChange={(e) => setOrderDetails({ ...orderDetails, phone: e.target.value })} /></div>
-                <div className="control-group" style={{ marginTop: '1.5rem' }}><label>Islandwide Delivery Address (Sri Lanka)</label><textarea required className="control-textarea" value={orderDetails.address} onChange={(e) => setOrderDetails({ ...orderDetails, address: e.target.value })} /></div>
-                <button className="btn-primary" style={{ width: '100%', marginTop: '3rem' }} disabled={isSubmitting}>
-                  {isSubmitting ? 'PROCESSING...' : 'SUBMIT CUSTOM SPECIFICATION'}
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
 
       <footer>
         <div className="container">

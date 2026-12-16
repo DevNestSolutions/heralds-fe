@@ -1481,3 +1481,554 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* --- AI CUSTOM SHIRT DESIGNER STUDIO --- */
+.studio-workspace {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.95fr) minmax(0, 1.25fr);
+  gap: 3rem;
+  align-items: start;
+}
+
+.studio-preview-column {
+  position: sticky;
+  top: 96px;
+}
+
+.studio-preview-card {
+  background: #ffffff;
+  border: 1px solid #eaeaea;
+  box-shadow: var(--shadow-soft);
+  padding: 1.5rem;
+}
+
+.studio-preview-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.studio-preview-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.studio-view-tabs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.studio-tab-btn {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border: 1px solid #ddd;
+  background: #ffffff;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.studio-tab-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.studio-single-view-badge {
+  font-size: 0.72rem;
+  color: #777;
+  background: #f3f3f3;
+  padding: 4px 10px;
+  border-radius: 3px;
+}
+
+.studio-canvas-box {
+  position: relative;
+  background: #f5f5f5;
+  border: 1px solid #ebebeb;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+.studio-generated-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.studio-logo-overlay {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  height: auto;
+  pointer-events: auto;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18));
+  border: 1px dashed rgba(212, 175, 55, 0.75);
+}
+
+.studio-empty-preview {
+  text-align: center;
+  padding: 2rem;
+  max-width: 360px;
+}
+
+.studio-empty-swatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  margin: 0 auto 1rem;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.studio-empty-preview h3 {
+  font-size: 1.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.studio-empty-preview p {
+  font-size: 0.92rem;
+  color: #555;
+}
+
+.studio-logo-ready-chip {
+  display: inline-block;
+  margin-top: 1rem;
+  background: var(--accent-light);
+  color: var(--primary);
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 3px;
+}
+
+.studio-overlay-controls {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #faf9f6;
+  border: 1px solid #ede6d4;
+}
+
+.studio-slider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.studio-slider-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: #555;
+  font-weight: 600;
+}
+
+.studio-slider-grid input[type='range'] {
+  accent-color: var(--accent);
+  width: 100%;
+}
+
+.studio-disclaimer {
+  font-size: 0.76rem;
+  color: #666;
+  margin-top: 0.75rem;
+  line-height: 1.5;
+}
+
+.studio-warning-note {
+  margin-top: 0.8rem;
+  padding: 0.75rem 1rem;
+  background: #fff8e6;
+  border-left: 3px solid #d49b00;
+  font-size: 0.85rem;
+  color: #664d03;
+}
+
+.studio-error-box {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #fff1f2;
+  border-left: 3px solid #dc2626;
+  color: #7f1d1d;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.88rem;
+}
+
+.studio-error-box p {
+  margin: 0.2rem 0 0;
+}
+
+.studio-preview-actions {
+  margin-top: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.studio-action-row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.studio-action-row > button {
+  flex: 1;
+  min-width: 130px;
+}
+
+.studio-summary-box {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid #eeeeee;
+}
+
+.studio-summary-box h3 {
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 0.9rem;
+}
+
+.studio-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem 1.2rem;
+  font-size: 0.85rem;
+}
+
+.studio-summary-grid dt {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.studio-summary-grid dd {
+  margin: 2px 0 0;
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.studio-controls-column {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.studio-section-card {
+  background: #ffffff;
+  border: 1px solid #eaeaea;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.03);
+}
+
+.studio-section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.studio-step-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.studio-section-head h2 {
+  font-size: 1.35rem;
+  margin-bottom: 0.2rem;
+}
+
+.studio-section-head p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.studio-garment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.studio-choice-card {
+  text-align: left;
+  padding: 1.2rem;
+  border: 1.5px solid #e2e2e2;
+  background: #ffffff;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.studio-choice-card strong {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem;
+  color: var(--primary);
+}
+
+.studio-choice-card span {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.studio-choice-card.active {
+  border-color: var(--primary);
+  background: #faf8f2;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.studio-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1.1rem;
+}
+
+.studio-colors-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.studio-color-card {
+  padding: 1rem;
+  background: #fafafa;
+  border: 1px solid #eeeeee;
+}
+
+.studio-color-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.studio-color-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--primary);
+}
+
+.studio-hex-badge {
+  font-size: 0.75rem;
+  color: #555;
+  background: #ffffff;
+  border: 1px solid #e5e5e5;
+  padding: 2px 8px;
+}
+
+.studio-mini-btn {
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid #d4d4d4;
+  background: #ffffff;
+  color: #333;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.studio-mini-btn:hover {
+  border-color: var(--primary);
+}
+
+.studio-mini-btn.danger {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.studio-swatches-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.studio-swatch-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.studio-swatch-btn:hover {
+  transform: scale(1.1);
+}
+
+.studio-swatch-btn.selected {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.studio-custom-color-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 5px;
+  background: #ffffff;
+  border: 1px solid #dcdcdc;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-custom-color-picker input[type='color'] {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.studio-upload-dropzone {
+  border: 1.5px dashed #cccccc;
+  background: #fafafa;
+  padding: 2rem 1.2rem;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: var(--transition);
+}
+
+.studio-upload-dropzone:hover {
+  border-color: var(--accent);
+  background: #fdfbf5;
+}
+
+.studio-uploaded-logo-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #e5e5e5;
+  background: #fafafa;
+  flex-wrap: wrap;
+}
+
+.studio-logo-thumb-wrap {
+  width: 68px;
+  height: 68px;
+  border: 1px solid #e0e0e0;
+  background-image: linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eee 75%), linear-gradient(-45deg, transparent 75%, #eee 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.studio-logo-thumb-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.studio-sub-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.65rem;
+}
+
+.studio-placement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.studio-check-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #dcdcdc;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: var(--transition);
+}
+
+.studio-check-card.active {
+  border-color: var(--primary);
+  background: #faf8f2;
+  font-weight: 700;
+}
+
+.studio-generate-footer {
+  background: #111111;
+  color: #ffffff;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.studio-back-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: #e5e5e5;
+  cursor: pointer;
+}
+
+@media (max-width: 1024px) {
+  .studio-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-preview-column {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .studio-garment-grid,
+  .studio-slider-grid,
+  .studio-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
