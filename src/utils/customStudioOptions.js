@@ -118,44 +118,19 @@ export function validateLogoFile(file) {
   return { valid: true, error: null };
 }
 
+import { composeRealisticGarmentPrint } from './fabricCompositor.js';
+
 /**
- * Composites the generated garment image with the untouched user logo overlay
- * on an offscreen canvas for clean PNG preview download.
+ * Composites the generated garment image with the untouched user logo/print
+ * using realistic fabric displacement, perspective curvature, and lighting/texture blending.
  */
 export async function composePreviewPng({ baseImageUrl, logoDataUrl, showLogo, overlayPos, overlayScalePct }) {
-  const loadImage = (src) =>
-    new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Failed to load image for export.'));
-      img.src = src;
-    });
-
-  const baseImg = await loadImage(baseImageUrl);
-  const canvas = document.createElement('canvas');
-  canvas.width = baseImg.naturalWidth || 1024;
-  canvas.height = baseImg.naturalHeight || 1024;
-  const ctx = canvas.getContext('2d');
-
-  ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
-
-  if (showLogo && logoDataUrl) {
-    const logoImg = await loadImage(logoDataUrl);
-    const targetWidth = (canvas.width * overlayScalePct) / 100;
-    const aspect = logoImg.naturalHeight / (logoImg.naturalWidth || 1);
-    const targetHeight = targetWidth * aspect;
-    const centerX = (canvas.width * overlayPos.x) / 100;
-    const centerY = (canvas.height * overlayPos.y) / 100;
-
-    ctx.drawImage(
-      logoImg,
-      centerX - targetWidth / 2,
-      centerY - targetHeight / 2,
-      targetWidth,
-      targetHeight
-    );
-  }
-
-  return canvas.toDataURL('image/png');
+  return composeRealisticGarmentPrint({
+    baseImageUrl,
+    artworkUrl: showLogo && logoDataUrl ? logoDataUrl : null,
+    overlayPos,
+    overlayScalePct,
+    outputMime: 'image/png',
+    outputQuality: 1
+  });
 }

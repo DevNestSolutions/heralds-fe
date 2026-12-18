@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import SEO from '../components/SEO.jsx';
 import {
   GARMENT_TYPES,
@@ -24,7 +24,13 @@ import {
   validateLogoFile,
   composePreviewPng
 } from '../utils/customStudioOptions.js';
-import { trackCustomOrderSubmit, trackContactClick } from '../utils/analytics.js';
+import { composeRealisticGarmentPrint } from '../utils/fabricCompositor.js';
+import {
+  buildCustomOrderWhatsAppMessage,
+  buildWhatsAppChatUrl,
+  dataUrlToFile
+} from '../utils/whatsappOrder.js';
+import { trackCustomOrderSubmit, trackContactClick, trackWhatsAppOrder } from '../utils/analytics.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://heralds-be.vercel.app';
 
@@ -87,32 +93,158 @@ export default function CustomStudioPage() {
   const [printConfig, setPrintConfig] = useState(DEFAULT_PRINT_CONFIG);
   const [includeBackView, setIncludeBackView] = useState(false);
 
-  // Logo Upload State (never mutated; kept untouched for accurate placement overlay)
+  // Admin-curated Print Designs Gallery State
+  const [availablePrints, setAvailablePrints] = useState([]);
+  const [printsLoading, setPrintsLoading] = useState(true);
+  const [printsError, setPrintsError] = useState('');
+  const [selectedPrint, setSelectedPrint] = useState(null); // { id, name, description, imageUrl }
+
+  // Custom Uploaded Logo State (never mutated)
   const [logoFileInfo, setLogoFileInfo] = useState(null); // { name, sizeKb, dataUrl }
   const [logoError, setLogoError] = useState('');
 
-  // Overlay Positioning State
+  // Placement & Realistic Fabric Blending State
   const [showLogoOverlay, setShowLogoOverlay] = useState(true);
-  const [overlayPos, setOverlayPos] = useState(POSITION_PRESETS['Left Chest']);
-  const [overlayScale, setOverlayScale] = useState(SIZE_SCALE_PRESETS['Small']);
+  const [overlayPos, setOverlayPos] = useState(POSITION_PRESETS['Centre Chest']);
+  const [overlayScale, setOverlayScale] = useState(SIZE_SCALE_PRESETS['Medium']);
+  const [fabricStrength, setFabricStrength] = useState(11);
   const [isDraggingLogo, setIsDraggingLogo] = useState(false);
 
-  // Generation State
+  // Generation & Realistic Composite State
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
   const [genError, setGenError] = useState('');
-  const [generatedResult, setGeneratedResult] = useState(null); // { frontImage, backImage, backGenerationError, viewMode, promptFront }
-  const [activeView, setActiveView] = useState('front'); // 'front' | 'back'
+  const [generatedResult, setGeneratedResult] = useState(null);
+  const [compositedFront, setCompositedFront] = useState('');
+  const [compositedBack, setCompositedBack] = useState('');
+  const [isCompositing, setIsCompositing] = useState(false);
+  const [activeView, setActiveView] = useState('front');
 
-  // Order Modal State
+  // Persistent Cloudinary URLs & Order State
+  const [persistedUrls, setPersistedUrls] = useState({ key: '', frontUrl: '', backUrl: '' });
+  const [isPreparingWhatsApp, setIsPreparingWhatsApp] = useState(false);
+  const [whatsAppOrderState, setWhatsAppOrderState] = useState(null); // { orderId, message, waUrl, frontUrl, backUrl }
+  const [whatsAppError, setWhatsAppError] = useState('');
+
+  // Fulfillment Form Modal State
   const [showOrderForm, setShowOrderForm] = useState(false);
   const [orderDetails, setOrderDetails] = useState({ name: '', email: '', phone: '', address: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [savedOrderId, setSavedOrderId] = useState(null);
 
   const isShirt = config.garmentType === 'Shirt';
   const styleOptions = isShirt ? SHIRT_STYLES : TSHIRT_STYLES;
   const collarOptions = isShirt ? SHIRT_COLLARS : TSHIRT_COLLARS;
+
+  // Active artwork source: custom uploaded logo OR selected gallery print
+  const activeArtworkUrl = logoFileInfo?.dataUrl || selectedPrint?.imageUrl || null;
+  const activeArtworkLabel = logoFileInfo?.name || selectedPrint?.name || '';
+
+  // Fetch active prints uploaded by Admin
+  useEffect(() => {
+    let active = true;
+    setPrintsLoading(true);
+    setPrintsError('');
+
+    fetch(`${API_BASE_URL}/api/prints`)
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error('Failed to load prints'))))
+      .then(data => {
+        if (!active) return;
+        setAvailablePrints(Array.isArray(data) ? data : []);
+      })
+      .catch(err => {
+        if (!active) return;
+        console.error('Failed to fetch print designs:', err);
+        setPrintsError('Unable to load available print designs right now.');
+      })
+      .finally(() => {
+        if (active) setPrintsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Automatically run realistic fabric displacement + lighting/weave compositing on generated shirt
+  const rebuildRealisticPreviews = useCallback(async () => {
+    if (!generatedResult?.frontImage) {
+      setCompositedFront('');
+      setCompositedBack('');
+      return;
+    }
+
+    const wantsFront =
+      Boolean(activeArtworkUrl) &&
+      showLogoOverlay &&
+      (printConfig.placements.includes('Front') || printConfig.placements.includes('Both Front and Back'));
+    const wantsBack =
+      Boolean(activeArtworkUrl) &&
+      showLogoOverlay &&
+      Boolean(generatedResult.backImage) &&
+      (printConfig.placements.includes('Back') || printConfig.placements.includes('Both Front and Back'));
+
+    if (!wantsFront && !wantsBack) {
+      setCompositedFront(generatedResult.frontImage);
+      setCompositedBack(generatedResult.backImage || '');
+      return;
+    }
+
+    setIsCompositing(true);
+    try {
+      const tasks = [];
+      if (wantsFront) {
+        tasks.push(
+          composeRealisticGarmentPrint({
+            baseImageUrl: generatedResult.frontImage,
+            artworkUrl: activeArtworkUrl,
+            overlayPos,
+            overlayScalePct: overlayScale,
+            displacementStrength: fabricStrength
+          })
+        );
+      } else {
+        tasks.push(Promise.resolve(generatedResult.frontImage));
+      }
+
+      if (generatedResult.backImage) {
+        if (wantsBack) {
+          tasks.push(
+            composeRealisticGarmentPrint({
+              baseImageUrl: generatedResult.backImage,
+              artworkUrl: activeArtworkUrl,
+              overlayPos,
+              overlayScalePct: overlayScale,
+              displacementStrength: fabricStrength
+            })
+          );
+        } else {
+          tasks.push(Promise.resolve(generatedResult.backImage));
+        }
+      } else {
+        tasks.push(Promise.resolve(''));
+      }
+
+      const [nextFront, nextBack] = await Promise.all(tasks);
+      setCompositedFront(nextFront);
+      setCompositedBack(nextBack);
+      setPersistedUrls({ key: '', frontUrl: '', backUrl: '' }); // invalidate cached persistent upload when artwork changes
+    } catch (err) {
+      console.error('Realistic composite error:', err);
+      setCompositedFront(generatedResult.frontImage);
+      setCompositedBack(generatedResult.backImage || '');
+    } finally {
+      setIsCompositing(false);
+    }
+  }, [generatedResult, activeArtworkUrl, showLogoOverlay, printConfig.placements, overlayPos, overlayScale, fabricStrength]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      rebuildRealisticPreviews();
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [rebuildRealisticPreviews]);
 
   const handleGarmentChange = (nextType) => {
     const nextIsShirt = nextType === 'Shirt';
@@ -128,11 +260,23 @@ export default function CustomStudioPage() {
   const updateColor = (zone, colorObj) => {
     setConfig(prev => ({
       ...prev,
-      colors: {
-        ...prev.colors,
-        [zone]: colorObj
-      }
+      colors: { ...prev.colors, [zone]: colorObj }
     }));
+  };
+
+  const handleSelectGalleryPrint = (print) => {
+    if (selectedPrint?.id === print.id) {
+      setSelectedPrint(null);
+      return;
+    }
+    setSelectedPrint(print);
+    setLogoFileInfo(null);
+    setLogoError('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    setShowLogoOverlay(true);
+    setPrintConfig(prev => ({ ...prev, position: 'Centre Chest', size: 'Medium' }));
+    setOverlayPos(POSITION_PRESETS['Centre Chest']);
+    setOverlayScale(SIZE_SCALE_PRESETS['Medium']);
   };
 
   const handleLogoFileChange = (file) => {
@@ -151,6 +295,7 @@ export default function CustomStudioPage() {
         sizeKb: Math.max(1, Math.round(file.size / 1024)),
         dataUrl: reader.result
       });
+      setSelectedPrint(null);
       setShowLogoOverlay(true);
     };
     reader.onerror = () => setLogoError('Could not read the uploaded image file.');
@@ -167,16 +312,12 @@ export default function CustomStudioPage() {
     setPrintConfig(prev => {
       let next;
       if (placement === 'Both Front and Back') {
-        next = prev.placements.includes('Both Front and Back')
-          ? ['Front']
-          : ['Both Front and Back'];
+        next = prev.placements.includes('Both Front and Back') ? ['Front'] : ['Both Front and Back'];
       } else {
         const filtered = prev.placements.filter(p => p !== 'Both Front and Back');
-        if (filtered.includes(placement)) {
-          next = filtered.filter(p => p !== placement);
-        } else {
-          next = [...filtered, placement];
-        }
+        next = filtered.includes(placement)
+          ? filtered.filter(p => p !== placement)
+          : [...filtered, placement];
         if (next.includes('Front') && next.includes('Back')) {
           next = ['Both Front and Back'];
         }
@@ -192,9 +333,7 @@ export default function CustomStudioPage() {
 
   const handlePositionChange = (pos) => {
     setPrintConfig(prev => ({ ...prev, position: pos }));
-    if (POSITION_PRESETS[pos]) {
-      setOverlayPos(POSITION_PRESETS[pos]);
-    }
+    if (POSITION_PRESETS[pos]) setOverlayPos(POSITION_PRESETS[pos]);
     if (pos.toLowerCase().includes('back')) {
       setActiveView('back');
     } else if (pos.toLowerCase().includes('front') || pos.toLowerCase().includes('chest')) {
@@ -204,16 +343,14 @@ export default function CustomStudioPage() {
 
   const handleSizeChange = (size) => {
     setPrintConfig(prev => ({ ...prev, size }));
-    if (SIZE_SCALE_PRESETS[size]) {
-      setOverlayScale(SIZE_SCALE_PRESETS[size]);
-    }
+    if (SIZE_SCALE_PRESETS[size]) setOverlayScale(SIZE_SCALE_PRESETS[size]);
   };
 
   const validateBeforeGenerate = () => {
     if (config.fabric === 'Other' && !config.customFabricNote.trim()) {
       return 'Please specify your custom fabric type when "Other" is selected.';
     }
-    if (logoFileInfo && printConfig.size === 'Custom Dimensions') {
+    if (activeArtworkUrl && printConfig.size === 'Custom Dimensions') {
       const w = Number(printConfig.widthCm);
       const h = Number(printConfig.heightCm);
       if (!Number.isFinite(w) || w < 1 || w > 80 || !Number.isFinite(h) || h < 1 || h > 80) {
@@ -226,6 +363,8 @@ export default function CustomStudioPage() {
   const handleGeneratePreview = async () => {
     if (isGenerating) return;
     setGenError('');
+    setWhatsAppOrderState(null);
+    setWhatsAppError('');
 
     const validationErr = validateBeforeGenerate();
     if (validationErr) {
@@ -234,11 +373,15 @@ export default function CustomStudioPage() {
     }
 
     setIsGenerating(true);
-    setGenerationStep('Validating specifications & preparing studio prompt...');
+    setGenerationStep('Validating tailoring specs & preparing studio prompt...');
 
     try {
       const payload = {
         options: config,
+        selectedPrintId: selectedPrint?.id || null,
+        selectedPrint: selectedPrint
+          ? { id: selectedPrint.id, name: selectedPrint.name, description: selectedPrint.description }
+          : null,
         printConfig: {
           hasLogo: Boolean(logoFileInfo),
           placements: printConfig.placements,
@@ -251,7 +394,7 @@ export default function CustomStudioPage() {
         includeBackView
       };
 
-      setGenerationStep('Generating studio garment photograph with Cloudflare FLUX AI...');
+      setGenerationStep('Generating realistic shirt photograph with Cloudflare FLUX AI...');
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 35000);
@@ -277,8 +420,9 @@ export default function CustomStudioPage() {
       }
 
       setGeneratedResult(data);
+      setPersistedUrls({ key: '', frontUrl: '', backUrl: '' });
       const wantsBackOnly =
-        logoFileInfo &&
+        Boolean(activeArtworkUrl) &&
         printConfig.placements.length === 1 &&
         printConfig.placements[0] === 'Back' &&
         data.backImage;
@@ -294,6 +438,134 @@ export default function CustomStudioPage() {
     }
   };
 
+  /**
+   * Ensures the final (fabric-composited) front/back preview images are persisted to Cloudinary
+   * so both WhatsApp messages and the Admin Orders panel receive accessible HTTPS URLs.
+   */
+  const ensurePersistedDesignUrls = async () => {
+    const finalFrontData = compositedFront || generatedResult?.frontImage || '';
+    const finalBackData = compositedBack || generatedResult?.backImage || '';
+    const cacheKey = `${finalFrontData.slice(-40)}|${finalBackData.slice(-40)}`;
+
+    if (persistedUrls.key === cacheKey && persistedUrls.frontUrl) {
+      return { frontUrl: persistedUrls.frontUrl, backUrl: persistedUrls.backUrl };
+    }
+
+    const uploadOne = async (dataUri) => {
+      if (!dataUri) return '';
+      const res = await fetch(`${API_BASE_URL}/api/custom-designs/upload-preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageData: dataUri })
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success || !json?.url) {
+        throw new Error(json?.message || 'Could not upload generated preview image.');
+      }
+      return json.url;
+    };
+
+    const [frontUrl, backUrl] = await Promise.all([
+      uploadOne(finalFrontData),
+      finalBackData ? uploadOne(finalBackData) : Promise.resolve('')
+    ]);
+
+    setPersistedUrls({ key: cacheKey, frontUrl, backUrl });
+    return { frontUrl, backUrl };
+  };
+
+  const handleOrderViaWhatsApp = async () => {
+    if (!generatedResult || isPreparingWhatsApp) return;
+    setIsPreparingWhatsApp(true);
+    setWhatsAppError('');
+
+    try {
+      const { frontUrl, backUrl } = await ensurePersistedDesignUrls();
+
+      // Save order record in PostgreSQL so Admin can view exact specs + generated design + print
+      const orderRes = await fetch(`${API_BASE_URL}/api/custom-order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderSource: 'WhatsApp Custom Order',
+          orderDetails: {
+            name: 'WhatsApp Custom Inquiry',
+            channel: 'WhatsApp Click-to-Chat'
+          },
+          configuration: {
+            ...config,
+            printConfig: activeArtworkUrl
+              ? { ...printConfig, artworkLabel: activeArtworkLabel, overlayPos, overlayScale }
+              : null
+          },
+          printId: selectedPrint?.id || null,
+          printName: selectedPrint?.name || (logoFileInfo ? `Custom Upload: ${logoFileInfo.name}` : null),
+          printImageUrl: selectedPrint?.imageUrl || null,
+          imageUrl: frontUrl,
+          backImageUrl: backUrl || null,
+          total: 5000
+        })
+      });
+
+      const orderData = await orderRes.json().catch(() => ({}));
+      const orderId = orderData?.orderId || null;
+
+      const message = buildCustomOrderWhatsAppMessage({
+        orderId,
+        config,
+        printConfig,
+        selectedPrint,
+        logoFileInfo,
+        frontImageUrl: frontUrl,
+        backImageUrl: backUrl
+      });
+
+      const waUrl = buildWhatsAppChatUrl(message);
+      setWhatsAppOrderState({ orderId, message, waUrl, frontUrl, backUrl });
+
+      trackWhatsAppOrder(
+        `Custom ${config.garmentType}${selectedPrint ? ` (${selectedPrint.name})` : ''}`,
+        config.colors.main.label,
+        config.fitType,
+        5000
+      );
+      trackContactClick('WhatsApp Custom Order', '+94705700616');
+
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      setWhatsAppError(err.message || 'Could not prepare WhatsApp order.');
+    } finally {
+      setIsPreparingWhatsApp(false);
+    }
+  };
+
+  const handleShareDesignImage = async () => {
+    const activeDataUrl = activeView === 'back'
+      ? (compositedBack || generatedResult?.backImage)
+      : (compositedFront || generatedResult?.frontImage);
+
+    if (!activeDataUrl) return;
+    try {
+      const file = await dataUrlToFile(
+        activeDataUrl,
+        `heralds-custom-${config.garmentType.toLowerCase()}-${activeView}.png`
+      );
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: 'Heralds Custom Shirt Design',
+          text: whatsAppOrderState?.message || 'Heralds Clothing Custom Shirt Order',
+          files: [file]
+        });
+      } else {
+        await handleDownloadPreview(true);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        await handleDownloadPreview(true);
+      }
+    }
+  };
+
   const handleDownloadPreview = async (includeLogoInExport) => {
     if (!generatedResult) return;
     const baseImg = activeView === 'back' && generatedResult.backImage
@@ -303,14 +575,14 @@ export default function CustomStudioPage() {
     try {
       const dataUrl = await composePreviewPng({
         baseImageUrl: baseImg,
-        logoDataUrl: logoFileInfo?.dataUrl,
-        showLogo: includeLogoInExport && Boolean(logoFileInfo),
+        logoDataUrl: activeArtworkUrl,
+        showLogo: includeLogoInExport && Boolean(activeArtworkUrl),
         overlayPos,
         overlayScalePct: overlayScale
       });
       const link = document.createElement('a');
       link.href = dataUrl;
-      link.download = `heralds-custom-${config.garmentType.toLowerCase()}-${activeView}${includeLogoInExport && logoFileInfo ? '-with-logo' : ''}.png`;
+      link.download = `heralds-custom-${config.garmentType.toLowerCase()}-${activeView}${includeLogoInExport && activeArtworkUrl ? '-with-print' : ''}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -334,16 +606,23 @@ export default function CustomStudioPage() {
     setIsSubmitting(true);
 
     try {
+      const { frontUrl, backUrl } = await ensurePersistedDesignUrls();
+
       const payload = {
+        orderSource: 'Custom Studio',
         orderDetails,
         configuration: {
           ...config,
-          printConfig: logoFileInfo
-            ? { ...printConfig, logoFileName: logoFileInfo.name, overlayPos, overlayScale }
+          printConfig: activeArtworkUrl
+            ? { ...printConfig, artworkLabel: activeArtworkLabel, overlayPos, overlayScale }
             : null
         },
-        prompt: generatedResult?.promptFront || `${config.colors.main.label} ${config.garmentType}`,
-        imageUrl: null
+        printId: selectedPrint?.id || null,
+        printName: selectedPrint?.name || (logoFileInfo ? `Custom Upload: ${logoFileInfo.name}` : null),
+        printImageUrl: selectedPrint?.imageUrl || null,
+        imageUrl: frontUrl,
+        backImageUrl: backUrl || null,
+        total: 5000
       };
 
       const res = await fetch(`${API_BASE_URL}/api/custom-order`, {
@@ -355,24 +634,29 @@ export default function CustomStudioPage() {
       const result = await res.json();
       if (result.success) {
         trackCustomOrderSubmit(orderDetails, config);
+        setSavedOrderId(result.orderId || null);
         setSubmitSuccess(true);
       } else {
         alert(result.message || 'Order processing failed. Please try again.');
       }
     } catch (err) {
       console.error(err);
-      alert('Failed to connect to the server.');
+      alert(err.message || 'Failed to connect to the server.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const activeGeneratedImage = generatedResult
-    ? (activeView === 'back' && generatedResult.backImage ? generatedResult.backImage : generatedResult.frontImage)
+    ? (
+        activeView === 'back' && generatedResult.backImage
+          ? (compositedBack || generatedResult.backImage)
+          : (compositedFront || generatedResult.frontImage)
+      )
     : null;
 
-  const shouldShowLogoOnActiveView = Boolean(
-    logoFileInfo &&
+  const shouldShowGuideOnActiveView = Boolean(
+    activeArtworkUrl &&
     showLogoOverlay &&
     (
       printConfig.placements.includes('Both Front and Back') ||
@@ -385,7 +669,7 @@ export default function CustomStudioPage() {
     <main className="container fade-in" style={{ paddingTop: '140px', paddingBottom: '5rem' }}>
       <SEO
         title="AI Custom Shirt Studio | Bespoke Men's Shirts Sri Lanka | Heralds"
-        description="Design custom men's shirts in Sri Lanka with Heralds AI Fashion Studio. Customize style, collar, fit, fabric, pattern, bespoke colours, and upload your logo with instant AI preview."
+        description="Design custom men's shirts in Sri Lanka with Heralds AI Fashion Studio. Choose curated prints or upload your own logo, customize tailoring and colours, and order via WhatsApp."
         canonical="/customizable"
         keywords="Custom Shirts Sri Lanka, Tailored Shirts Sri Lanka, Bespoke Men's Fashion Sri Lanka, AI Shirt Designer Sri Lanka, Printed Shirts Sri Lanka"
       />
@@ -393,7 +677,7 @@ export default function CustomStudioPage() {
       <div className="page-header" style={{ marginBottom: '3rem' }}>
         <h1 className="section-title">HERALDS AI CUSTOM STUDIO</h1>
         <p style={{ textAlign: 'center', color: '#555', maxWidth: '760px', margin: '-1rem auto 0', fontSize: '1.06rem', lineHeight: '1.7' }}>
-          Design a bespoke <strong>men&apos;s shirt</strong> tailored to your exact silhouette, collar, fabric weave, colour palette, and logo placement—powered by Cloudflare FLUX AI and handcrafted in Sri Lanka.
+          Design a bespoke <strong>men&apos;s shirt</strong> tailored to your exact silhouette, collar, fabric weave, colour palette, and print placement—powered by Cloudflare FLUX AI and handcrafted in Sri Lanka.
         </p>
       </div>
 
@@ -453,21 +737,26 @@ export default function CustomStudioPage() {
                     alt={`Heralds AI Custom ${config.garmentType} - ${activeView} view`}
                     className="studio-generated-img"
                   />
-                  {shouldShowLogoOnActiveView && (
-                    <img
-                      src={logoFileInfo.dataUrl}
-                      alt="Uploaded Logo Placement Preview"
-                      className="studio-logo-overlay"
+                  {shouldShowGuideOnActiveView && (
+                    <div
+                      className={`studio-drag-handle ${isDraggingLogo ? 'dragging' : ''}`}
                       style={{
                         left: `${overlayPos.x}%`,
                         top: `${overlayPos.y}%`,
                         width: `${overlayScale}%`,
-                        cursor: isDraggingLogo ? 'grabbing' : 'grab'
+                        height: `${overlayScale}%`
                       }}
+                      title="Drag to reposition print on shirt"
                       onMouseDown={(e) => { e.preventDefault(); setIsDraggingLogo(true); }}
                       onTouchStart={() => setIsDraggingLogo(true)}
-                      draggable={false}
-                    />
+                    >
+                      <span>Drag to move</span>
+                    </div>
+                  )}
+                  {isCompositing && (
+                    <div className="studio-compositing-pill">
+                      Integrating print into fabric folds...
+                    </div>
                   )}
                 </>
               ) : (
@@ -478,11 +767,11 @@ export default function CustomStudioPage() {
                     {config.fabric} • {config.fitType} • {config.collarType} • {config.sleeveType}
                   </p>
                   <p style={{ fontSize: '0.88rem', color: '#777', marginTop: '0.8rem' }}>
-                    Configure your tailoring specs on the right and click <strong>Generate AI Preview</strong> to render your custom product photograph.
+                    Configure your tailoring specs, optionally choose a print or upload artwork, and click <strong>Generate AI Preview</strong>.
                   </p>
-                  {logoFileInfo && (
+                  {activeArtworkLabel && (
                     <div className="studio-logo-ready-chip">
-                      Logo Ready: {logoFileInfo.name} ({printConfig.position})
+                      Print Selected: {activeArtworkLabel} ({printConfig.position})
                     </div>
                   )}
                 </div>
@@ -495,21 +784,21 @@ export default function CustomStudioPage() {
               </div>
             )}
 
-            {/* Logo Overlay Interactive Controls (Shown when generated image + uploaded logo exist) */}
-            {generatedResult && logoFileInfo && (
+            {/* Print Integration Controls */}
+            {generatedResult && activeArtworkUrl && (
               <div className="studio-overlay-controls">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                  <strong>Logo Placement Preview</strong>
+                  <strong>Realistic Fabric Print Controls</strong>
                   <button
                     type="button"
                     className="studio-mini-btn"
                     onClick={() => setShowLogoOverlay(v => !v)}
                   >
-                    {showLogoOverlay ? 'Hide Logo Overlay (View Clean Shirt)' : 'Show Logo Overlay'}
+                    {showLogoOverlay ? 'View Clean Shirt' : 'Show Fabric Print'}
                   </button>
                 </div>
-                {shouldShowLogoOnActiveView && (
-                  <div className="studio-slider-grid">
+                {shouldShowGuideOnActiveView && (
+                  <div className="studio-slider-grid studio-slider-grid-4">
                     <label>
                       <span>Horizontal ({overlayPos.x}%)</span>
                       <input type="range" min="15" max="85" value={overlayPos.x} onChange={(e) => setOverlayPos(p => ({ ...p, x: Number(e.target.value) }))} />
@@ -520,12 +809,16 @@ export default function CustomStudioPage() {
                     </label>
                     <label>
                       <span>Scale ({overlayScale}%)</span>
-                      <input type="range" min="6" max="55" value={overlayScale} onChange={(e) => setOverlayScale(Number(e.target.value))} />
+                      <input type="range" min="8" max="55" value={overlayScale} onChange={(e) => setOverlayScale(Number(e.target.value))} />
+                    </label>
+                    <label>
+                      <span>Fold Depth ({fabricStrength})</span>
+                      <input type="range" min="0" max="24" value={fabricStrength} onChange={(e) => setFabricStrength(Number(e.target.value))} />
                     </label>
                   </div>
                 )}
                 <p className="studio-disclaimer">
-                  Interactive overlay preview for alignment reference only (drag logo on the garment or adjust sliders). Your original uploaded file is preserved unchanged for final production proofing.
+                  Print is mapped onto the shirt&apos;s fabric folds, shading, and weave texture while preserving your original artwork colours. Drag on the shirt or use sliders to fine-tune placement.
                 </p>
               </div>
             )}
@@ -540,6 +833,15 @@ export default function CustomStudioPage() {
                 <button type="button" className="btn-secondary" onClick={handleGeneratePreview} disabled={isGenerating}>
                   Retry
                 </button>
+              </div>
+            )}
+
+            {whatsAppError && (
+              <div className="studio-error-box" role="alert">
+                <div>
+                  <strong>WhatsApp Order Error</strong>
+                  <p>{whatsAppError}</p>
+                </div>
               </div>
             )}
 
@@ -577,12 +879,33 @@ export default function CustomStudioPage() {
                   <div className="studio-action-row">
                     <button
                       type="button"
+                      className="btn-whatsapp"
+                      style={{ padding: '14px 20px', textAlign: 'center', border: 'none', cursor: 'pointer' }}
+                      onClick={handleOrderViaWhatsApp}
+                      disabled={isPreparingWhatsApp}
+                    >
+                      {isPreparingWhatsApp ? 'Preparing WhatsApp Order...' : 'Order via WhatsApp'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => {
+                        setSubmitSuccess(false);
+                        setShowOrderForm(true);
+                      }}
+                    >
+                      Order Form
+                    </button>
+                  </div>
+                  <div className="studio-action-row">
+                    <button
+                      type="button"
                       className="btn-secondary"
                       onClick={() => handleDownloadPreview(true)}
                     >
                       Download Preview
                     </button>
-                    {logoFileInfo && (
+                    {activeArtworkUrl && (
                       <button
                         type="button"
                         className="btn-secondary"
@@ -591,21 +914,49 @@ export default function CustomStudioPage() {
                         Download Clean Shirt
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="btn-whatsapp"
-                      style={{ padding: '14px 20px', textAlign: 'center', border: 'none', cursor: 'pointer' }}
-                      onClick={() => {
-                        setSubmitSuccess(false);
-                        setShowOrderForm(true);
-                      }}
-                    >
-                      Place Custom Order
-                    </button>
                   </div>
                 </>
               )}
             </div>
+
+            {/* Honest WhatsApp Image Sharing Helper after Order via WhatsApp */}
+            {whatsAppOrderState && (
+              <div className="studio-whatsapp-ready-box">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <strong>
+                    WhatsApp Order Ready{whatsAppOrderState.orderId ? ` (#HER-${whatsAppOrderState.orderId})` : ''}
+                  </strong>
+                  <a
+                    href={whatsAppOrderState.waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="studio-mini-btn"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    Re-open WhatsApp Chat
+                  </a>
+                </div>
+                <p style={{ fontSize: '0.82rem', color: '#444', marginTop: '6px', lineHeight: '1.5' }}>
+                  WhatsApp opened with your complete specification and persistent design link. To also attach the image directly inside the WhatsApp chat, tap <strong>Share / Download Design Image</strong> below:
+                </p>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+                  <button type="button" className="studio-mini-btn" onClick={handleShareDesignImage}>
+                    Share / Download Design Image
+                  </button>
+                  {whatsAppOrderState.frontUrl && (
+                    <a
+                      href={whatsAppOrderState.frontUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="studio-mini-btn"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      View Saved Design URL
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Selected Customization Summary */}
             <div className="studio-summary-box">
@@ -618,11 +969,11 @@ export default function CustomStudioPage() {
                 <div><dt>Pocket</dt><dd>{config.pocket}</dd></div>
                 {isShirt && <div><dt>Buttons &amp; Hem</dt><dd>{config.buttons} • {config.hemStyle} Hem</dd></div>}
                 <div><dt>Main Colour</dt><dd>{config.colors.main.label}</dd></div>
-                {logoFileInfo && (
+                {activeArtworkLabel && (
                   <div>
-                    <dt>Custom Print</dt>
+                    <dt>{selectedPrint ? 'Selected Print' : 'Custom Upload'}</dt>
                     <dd>
-                      {printConfig.placements.join(', ')} • {printConfig.position} ({printConfig.size}
+                      {activeArtworkLabel} • {printConfig.placements.join(', ')} • {printConfig.position} ({printConfig.size}
                       {printConfig.size === 'Custom Dimensions' ? `: ${printConfig.widthCm}×${printConfig.heightCm} cm` : ''})
                     </dd>
                   </div>
@@ -806,10 +1157,68 @@ export default function CustomStudioPage() {
             </div>
           </section>
 
-          {/* 4. DESCRIBE YOUR CUSTOM DESIGN */}
+          {/* 4. CHOOSE YOUR PRINT (CURATED BY HERALDS) */}
+          <section className="studio-section-card">
+            <div className="studio-section-head" style={{ justifyContent: 'space-between', width: '100%' }}>
+              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                <span className="studio-step-num">04</span>
+                <div>
+                  <h2>Choose Your Print</h2>
+                  <p>Select an official Heralds print design to integrate into your shirt, or leave unselected for a plain/custom shirt.</p>
+                </div>
+              </div>
+              {selectedPrint && (
+                <button
+                  type="button"
+                  className="studio-mini-btn danger"
+                  onClick={() => setSelectedPrint(null)}
+                >
+                  Remove Print
+                </button>
+              )}
+            </div>
+
+            {printsLoading ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '1.5rem 0', color: '#666' }}>
+                <div className="spinner" style={{ width: '24px', height: '24px', borderWidth: '3px' }}></div>
+                <span>Loading available print designs...</span>
+              </div>
+            ) : printsError ? (
+              <div className="studio-empty-prints">{printsError}</div>
+            ) : availablePrints.length === 0 ? (
+              <div className="studio-empty-prints">
+                No predefined print designs are currently listed. You can still upload your own artwork below or describe a custom pattern.
+              </div>
+            ) : (
+              <div className="studio-prints-grid">
+                {availablePrints.map(print => {
+                  const isSelected = selectedPrint?.id === print.id;
+                  return (
+                    <button
+                      key={print.id}
+                      type="button"
+                      className={`studio-print-card ${isSelected ? 'selected' : ''}`}
+                      onClick={() => handleSelectGalleryPrint(print)}
+                    >
+                      <div className="studio-print-thumb">
+                        <img src={print.imageUrl} alt={print.name} loading="lazy" />
+                        {isSelected && <span className="studio-print-selected-badge">Selected</span>}
+                      </div>
+                      <div className="studio-print-meta">
+                        <strong>{print.name}</strong>
+                        {print.description && <span>{print.description}</span>}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* 5. DESCRIBE YOUR CUSTOM DESIGN */}
           <section className="studio-section-card">
             <div className="studio-section-head">
-              <span className="studio-step-num">04</span>
+              <span className="studio-step-num">05</span>
               <div>
                 <h2>Custom Design Direction</h2>
                 <p>Optional instructions passed directly to the AI design engine.</p>
@@ -820,7 +1229,7 @@ export default function CustomStudioPage() {
               <textarea
                 id="custom-design-textarea"
                 className="control-textarea"
-                style={{ minHeight: '130px' }}
+                style={{ minHeight: '120px' }}
                 maxLength={600}
                 placeholder="Describe exactly how you want your shirt to look. For example: I want a premium black shirt with golden buttons, a minimal geometric pattern, and a clean luxury appearance."
                 value={config.customDescription}
@@ -832,13 +1241,13 @@ export default function CustomStudioPage() {
             </div>
           </section>
 
-          {/* 5. ADD YOUR LOGO OR CUSTOM PRINT */}
+          {/* 6. ADD YOUR LOGO OR CUSTOM PRINT + PLACEMENT */}
           <section className="studio-section-card">
             <div className="studio-section-head">
-              <span className="studio-step-num">05</span>
+              <span className="studio-step-num">06</span>
               <div>
                 <h2>Add Your Logo or Custom Print</h2>
-                <p>Upload PNG (transparent supported), JPG, JPEG, or WEBP up to 5 MB. Your original logo stays untouched.</p>
+                <p>Upload your own PNG (transparent supported), JPG, JPEG, or WEBP up to 5 MB, and configure placement &amp; sizing.</p>
               </div>
             </div>
 
@@ -861,7 +1270,7 @@ export default function CustomStudioPage() {
                   onChange={(e) => handleLogoFileChange(e.target.files?.[0])}
                 />
                 <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>⬆</div>
-                <strong>Click to upload or drag &amp; drop logo / artwork</strong>
+                <strong>Click to upload or drag &amp; drop custom logo / artwork</strong>
                 <span style={{ fontSize: '0.85rem', color: '#777', marginTop: '4px' }}>
                   PNG, JPG, JPEG, WEBP • Max 5 MB • Transparent backgrounds supported
                 </span>
@@ -1015,12 +1424,12 @@ export default function CustomStudioPage() {
             <p>Choose shirt style, collar, sleeve, pocket, buttons, hem, fabric weave, pattern, and exact colours for every panel.</p>
           </div>
           <div className="studio-guide-card">
-            <h3>02. AI Preview &amp; Logo Alignment</h3>
-            <p>Generate a photorealistic garment preview via Cloudflare FLUX AI and position your untouched logo file interactively on front or back.</p>
+            <h3>02. Choose Print &amp; Generate</h3>
+            <p>Select a curated Heralds print or upload your own logo. Cloudflare FLUX AI and fabric-fold mapping render a realistic product preview.</p>
           </div>
           <div className="studio-guide-card">
-            <h3>03. Tailored in Sri Lanka</h3>
-            <p>Submit your custom order (starting at Rs. 5,000) and our Matara tailoring desk confirms measurements and print proofs via WhatsApp.</p>
+            <h3>03. Order via WhatsApp</h3>
+            <p>Click Order via WhatsApp to save your design persistently and open WhatsApp with your full specs and saved design image link.</p>
           </div>
         </div>
       </section>
@@ -1032,9 +1441,9 @@ export default function CustomStudioPage() {
             <button className="btn-close-modal" onClick={() => setShowOrderForm(false)} aria-label="Close modal">&times;</button>
             {submitSuccess ? (
               <div style={{ textAlign: 'center' }}>
-                <h2 style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>CONFIRMED</h2>
+                <h2 style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>CONFIRMED{savedOrderId ? ` #HER-${savedOrderId}` : ''}</h2>
                 <p style={{ lineHeight: '1.7', color: '#444' }}>
-                  Your bespoke {config.garmentType.toLowerCase()} specification has been received. Our tailoring team in Sri Lanka will contact you via WhatsApp for final measurement and print proof confirmation.
+                  Your bespoke {config.garmentType.toLowerCase()} specification and generated design have been saved. Our tailoring team in Sri Lanka will contact you via WhatsApp for final confirmation.
                 </p>
                 <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '2rem' }}>
                   <button
@@ -1042,14 +1451,19 @@ export default function CustomStudioPage() {
                     className="btn-whatsapp"
                     style={{ padding: '14px 24px', border: 'none', cursor: 'pointer' }}
                     onClick={() => {
-                      trackContactClick('Custom Order WhatsApp', '+94705700616');
-                      const summaryText = encodeURIComponent(
-                        `Hi Heralds Sri Lanka! I just submitted a custom ${config.garmentType} order.\nName: ${orderDetails.name}\nStyle: ${config.shirtStyle}, ${config.collarType}, ${config.fitType}\nFabric: ${config.fabric}\nMain Colour: ${config.colors.main.label} (${config.colors.main.hex})`
-                      );
-                      window.open(`https://wa.me/94705700616?text=${summaryText}`, '_blank');
+                      const msg = buildCustomOrderWhatsAppMessage({
+                        orderId: savedOrderId,
+                        config,
+                        printConfig,
+                        selectedPrint,
+                        logoFileInfo,
+                        frontImageUrl: persistedUrls.frontUrl,
+                        backImageUrl: persistedUrls.backUrl
+                      });
+                      window.open(buildWhatsAppChatUrl(msg), '_blank', 'noopener,noreferrer');
                     }}
                   >
-                    Confirm via WhatsApp
+                    Send Order via WhatsApp
                   </button>
                   <button className="btn-primary" onClick={() => setShowOrderForm(false)}>Back to Studio</button>
                 </div>
@@ -1062,7 +1476,7 @@ export default function CustomStudioPage() {
                 <div className="control-group" style={{ marginTop: '1.2rem' }}><label>Phone Number (WhatsApp Preferred)</label><input required className="control-input" type="tel" placeholder="+94..." value={orderDetails.phone} onChange={(e) => setOrderDetails({ ...orderDetails, phone: e.target.value })} /></div>
                 <div className="control-group" style={{ marginTop: '1.2rem' }}><label>Islandwide Delivery Address (Sri Lanka)</label><textarea required className="control-textarea" value={orderDetails.address} onChange={(e) => setOrderDetails({ ...orderDetails, address: e.target.value })} /></div>
                 <button className="btn-primary" style={{ width: '100%', marginTop: '2rem' }} disabled={isSubmitting}>
-                  {isSubmitting ? 'PROCESSING...' : 'SUBMIT CUSTOM SPECIFICATION'}
+                  {isSubmitting ? 'SAVING ORDER & DESIGN...' : 'SUBMIT CUSTOM SPECIFICATION'}
                 </button>
               </form>
             )}
